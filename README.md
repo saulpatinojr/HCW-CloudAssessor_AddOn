@@ -129,6 +129,10 @@ Release `0.1.4` is another rebuild with no change to the lab application: the im
 clears CVE-2026-19499 and CVE-2026-5435, which Docker Scout found in `v0.1.3`
 ([website run 45092780931](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/45092780931)). It is
 published by the tag `v0.1.4`, which is the owner's call and is not made by the pull request that prepares it.
+Release `0.1.5` is another rebuild with no change to the lab application: the image carries Debian's fixed `libzstd1`
+and clears CVE-2026-124851, which the website's weekly image scan found in `v0.1.4` (website issue
+[2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)). It is published by the tag `v0.1.5`, which
+is the owner's call and is not made by the pull request that prepares it.
 
 ## What the export cannot show
 
