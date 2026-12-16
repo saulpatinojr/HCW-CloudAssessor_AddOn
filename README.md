@@ -133,6 +133,10 @@ Release `0.1.5` is another rebuild with no change to the lab application: the im
 and clears CVE-2026-124851, which the website's weekly image scan found in `v0.1.4` (website issue
 [2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)). It is published by the tag `v0.1.5`, which
 is the owner's call and is not made by the pull request that prepares it.
+Release `0.1.6` is another rebuild with no change to the lab application: the image is built on
+`python:3.15.3-slim-trixie` to clear CVE-2026-136270 and CVE-2026-84243 in glibc, which Docker Scout found in `v0.1.5`
+([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). It is
+published by the tag `v0.1.6`, which is the owner's call and is not made by the pull request that prepares it.
 
 ## What the export cannot show
 
