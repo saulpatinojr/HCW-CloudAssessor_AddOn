@@ -4,8 +4,41 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-16
+
+This release exists to rebuild the published image on the newer base image. The website's weekly Docker Scout check
+(the scan that looks for known vulnerabilities in the images the lab host runs) failed on the published
+`img-ca-lab-addon:v0.1.5` with two HIGH findings that have a fix available, both in glibc (the GNU C library, a system
+package that comes with the base image): `CVE-2026-136270` and `CVE-2026-84243`, fixed in Debian's `2.41-12+deb13u6`
+([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). `v0.1.5`
+was built on `python:3.15.2-slim-trixie`; `main` has since moved to `python:3.15.3-slim-trixie`. A published image does
+not change, so the fix reaches the lab host only through a new build, and a new build is published only by a new tag.
+The image is published by the tag `v0.1.6`, which is the owner's call and is not made by the pull request that prepares
+this version.
+
+The lab application's own code did not change since `v0.1.5`: `src/` (apart from the version string), the pane
+(`web/`), the API description (`docs/api/openapi.yaml`) and the samples are identical. The version moves from `0.1.5` to
+`0.1.6` in `pyproject.toml`, in `uv.lock` (the `cloud-assessment-lab` entry only), in `__version__`
+(`src/cloud_assessment_lab/__init__.py`), in `repository.manifest.json` and in the two sample lines of
+`docs/operations/runbook.md`, so `/api/health` and the `X-Addon-Version` header say `0.1.6`. `docs/api/openapi.yaml`
+keeps `info.version: 0.1.0`, because that field is the version of the API document and the API has not changed.
+
 ### Changed
 
+- **The image is republished on `python:3.15.3-slim-trixie`, so the lab host can leave `v0.1.5`**, which Docker Scout
+  flags for two HIGH glibc vulnerabilities with a fix available (`CVE-2026-136270` and `CVE-2026-84243`, fixed in
+  `2.41-12+deb13u6`;
+  [website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)).
+  The base image moved to the website's current digest of `python:3.15.3-slim-trixie` (`sha256:b70a7fb3e60c…`) on
+  `main` before this release ([#141](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/141)); this release
+  only publishes a build of it. The image's last stage still applies Debian's updates on every publish run, so the build
+  also picks up any newer fix Debian's archive serves that day.
+- Dependabot's updates since `v0.1.5`, listed here because they did not add entries of their own: uvicorn 0.55.0 to
+  0.56.0 ([#138](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/138)) and fastapi 0.165.1 to 0.165.2
+  ([#139](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/139)), both of which reach the image, and
+  `anthropics/claude-code-action` v1.0.295 to v1.0.296 in `claude.yml`
+  ([#140](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/140)), which does not. The engine pin stays
+  `cloud-assessor-core 0.3.2`.
 - Dependencies brought up to date (owner request of 2026-12-05). Nothing in the lab application's own code, the pane or
   the engine changed; the engine stays `cloud-assessor-core` 0.3.2 (the `# CORE_REF` line), and the Cloud Assessor,
   Cloud Crawler and Network Assessment add-ons now lock the same version of every package they share.

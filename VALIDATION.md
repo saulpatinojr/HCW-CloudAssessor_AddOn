@@ -3,6 +3,32 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-16 (release 0.1.6 prepared)
+
+This run prepares the version bump only and publishes nothing. The reason for the release is a rebuild of the image on
+the base `main` already has, `python:3.15.3-slim-trixie@sha256:b70a7fb3e60c…` (moved by
+[#141](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/141)). The website's weekly Docker Scout check
+failed on the published `v0.1.5`, which was built on `python:3.15.2-slim-trixie`, with two HIGH glibc findings that have
+a fix available, CVE-2026-136270 and CVE-2026-84243, fixed in `2.41-12+deb13u6`
+([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). Nothing in
+`src/` (apart from `__version__`), `web/`, `samples/` or `docs/api/` changed since `v0.1.5` (`git diff --stat v0.1.5
+origin/main` on those paths is empty). No image was built here.
+
+Toolchain: Linux cloud session, no Docker daemon. uv 0.13.8 (the version `ci.yml` pins, run as `uvx uv@0.13.8`) with
+uv-managed CPython 3.15.2.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv lock` | yes | `Updated cloud-assessment-lab v0.1.5 -> v0.1.6`; the `uv.lock` diff is that one line |
+| `uv lock --check`, `uv sync --all-packages` | yes | the check passes (52 packages); installed from the lock |
+| `uv run ruff check .`, `uv run ruff format --check .` | yes | `All checks passed!`; 59 files already formatted |
+| `uv run python scripts/check-catalog.py` | yes | `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]` |
+| `uv run pytest -q --cov=src --cov-report=term-missing` | yes | 1534 passed; coverage 96.01% (gate 85%) |
+| The version in every place that says it | yes, read | `pyproject.toml`, `uv.lock`, `__version__`, `repository.manifest.json` and the runbook's two sample lines all say `0.1.6`; `import cloud_assessment_lab` prints `0.1.6` |
+| The base image is the website's current pin | yes, read | `infrastructure/docker/versions.env` and both `FROM` lines say `python:3.15.3-slim-trixie@sha256:b70a7fb3e60c…` |
+| An image build, the glibc version inside it, and a Scout or Trivy scan | **no** | no Docker daemon here. CI's `image` job builds the image on the pull request; the `publish-images.yml` dry run (a manual run, which builds and scans and pushes nothing) on the merge commit is the check before the tag |
+| `make e2e` | **no** | this change touches neither the pane nor the API |
+
 ## Run 2026-12-05 (dependencies brought up to date)
 
 The owner asked for every dependency to be brought up to date. This run moves the Python packages (`pyproject.toml`
