@@ -4,6 +4,23 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Added
+
+- **A release guard, the same one the Cloud Crawler add-on has.** A `v*` tag publishes the image and cannot be taken
+  back, so `publish-images.yml` now runs `scripts/check_release_version.py` before it builds anything. On a tag it
+  refuses the run unless the tag is `v` plus the version that `pyproject.toml`, `__version__`,
+  `repository.manifest.json` and the `uv.lock` entry all name, `CHANGELOG.md` has a dated, non-empty section for that
+  version and nothing left under `[Unreleased]`, and the tagged commit is on `main`. A manual run (the dry run, which
+  never pushes) runs the same checks with `--rehearse`, taking the tag to be `v` plus the code's version, and is also
+  red when that tag already exists, so a green dry run on a commit means its tag will pass. `make lint` and the `lint`
+  job of `ci.yml` run the no-tag check on every pull request, so the four version places cannot drift apart. The
+  checkout of the publish job now fetches the full history, which the "is on `main`" check needs. Tests:
+  `tests/unit/test_release_guard.py` and `tests/security/test_publish_images_release_guard.py`. The steps are under
+  "Releasing a version" in `docs/operations/runbook.md`. No new secret and no change to any job's permissions. A release-candidate tag such as `v0.1.1-rc.1` (published once,
+  before the guard) is now refused: such a tag publishes nothing, but its name is then used up. Until the next release
+  pull request raises the version, a manual dry run on `main` is red by design, on the existing `v0.1.6` tag and on this
+  entry under `[Unreleased]`.
+
 ## [0.1.6] - 2026-12-16
 
 This release exists to rebuild the published image on the newer base image. The website's weekly Docker Scout check

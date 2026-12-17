@@ -105,7 +105,7 @@ answer `503 turnstile_not_configured` (fail closed). Browser suite: `make e2e` (
 | `tests/` | `unit`, `contract` (OpenAPI two-way), `security` (edition boundary, no secrets, content-free logs), `end_to_end` (manifest), `e2e` (Playwright, with a host page that applies the site's sandbox) |
 | [`docs/`](docs/README.md) | Website integration, API, lab-host deployment, appliance pointer, runbook, threat model, user guide, bundle, generated criteria catalog, ADRs |
 | [`infrastructure/`](infrastructure/README.md) | Dockerfile (two stages, hash-pinned, uid 10001, `HEALTHCHECK`), `versions.env` |
-| `scripts/` | `check-catalog.py` (schema drift, link hosts, docs), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `package-repository.{sh,ps1}` |
+| `scripts/` | `check-catalog.py` (schema drift, link hosts, docs), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `package-repository.{sh,ps1}` |
 
 ## Releases and artifacts
 
@@ -114,6 +114,9 @@ A `v*` tag builds the image, proves the edition boundary inside it, scans it (Tr
 digest in the run summary. The website pins that digest in its lab-host `group_vars`; the digest is the only coupling.
 The push is skipped unless the owner has enabled the Docker OIDC connection (`docs/deployment/lab-host.md`); `v0.1.0` and
 the release candidate `v0.1.1-rc.1` were pushed that way. What each version contains is in [`CHANGELOG.md`](CHANGELOG.md).
+Before anything is built, the release guard (`scripts/check_release_version.py`) refuses a tag that disagrees with the
+version in the code or a changelog that is not ready, and a manual run of the workflow (the dry run) runs the same checks;
+the steps are under "Releasing a version" in [`docs/operations/runbook.md`](docs/operations/runbook.md).
 Release `0.1.1` is the first image that states its licence (`org.opencontainers.image.licenses=MIT`). It was published on
 2026-10-27 by the tag `v0.1.1`: digest `sha256:95082857e3b866743ffa5c827c7b897d085e945d80aa4b710f58926b03170456`,
 [release](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/releases/tag/v0.1.1), checks in `VALIDATION.md`.
