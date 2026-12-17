@@ -10,9 +10,25 @@ All notable changes to this repository are recorded here. The format follows Kee
   `[REVIEW REQUIRED]` because the upstream decision R-003 was undecided. The owner decided it on 2026-10-25 (MIT, and
   the repository is public; R-003 in `HCW-CloudAssessor_App`'s `REVIEW.md`), and `LICENSE`, `NOTICE` and
   `pyproject.toml` already said MIT. Documents only; nothing in the application or the image changed.
+- **The start screen of the pane no longer overlaps itself.** Two faults, both in how the pane is drawn
+  (`web/styles.css` only); no text, behaviour or message to the website changed.
+  - The dashed box you drop a file on sat on top of the paragraph above it and the buttons below it. It is a `<label>`,
+    which a browser lays out as part of a line of text unless told otherwise, so its 24px of padding spilled over its
+    neighbours. `.dropzone` now has `display: block` and `margin-top: 10px`.
+  - "Download sample JSON" and "Download sample CSV" were dark and underlined while "Use the sample export" beside
+    them was light. The two downloads are links (`<a class="button secondary">`) and the rule for the light style was
+    written for `button.secondary` only. `a.button` and `a.button.secondary` now give links the same look.
+
+  These are the rules Cloud Crawler's pane already has, and the Network Assessment pane got the same fix. The findings
+  table was checked too and already fits its box at 1280 px, so it was left alone. **The live tool keeps the old look
+  until the next release:** the website shows the published image, and a new image is published only when the owner
+  cuts the next version tag. This entry does not change the version.
 
 ### Added
 
+- **A picture of the tool in the README.** `README.md` now shows the pane after a run on the built-in fictional sample
+  (`docs/assets/cloud-assessment-sample-result.png`, listed in `repository.manifest.json`), with links to the two pages
+  that describe what a run gives back. Every resource in the picture is named `hcw-sample-*`; nothing in it is real.
 - **A release guard, the same one the Cloud Crawler add-on has.** A `v*` tag publishes the image and cannot be taken
   back, so `publish-images.yml` now runs `scripts/check_release_version.py` before it builds anything. On a tag it
   refuses the run unless the tag is `v` plus the version that `pyproject.toml`, `__version__`,

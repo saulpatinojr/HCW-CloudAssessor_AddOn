@@ -3,11 +3,12 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
-## Run 2026-12-17 (one stale statement about the license corrected; documents only)
+## Run 2026-12-17 (one stale statement about the license corrected; then the pane's start screen fixed and a picture added)
 
 Under "Limitations recorded" this file still said the MIT license was `[REVIEW REQUIRED]` because the upstream decision
 R-003 was undecided. The owner decided it on 2026-10-25 (MIT, and the repository is public), so the line now says so.
-Nothing else changed: no code, no image, no workflow.
+Nothing else changed in that first change: no code, no image, no workflow. The table below is that change's run; the
+second change of the day and its own run follow it.
 
 | Check | Executed here | Result |
 | --- | --- | --- |
@@ -21,6 +22,28 @@ Nothing else changed: no code, no image, no workflow.
 | The decision, read at the source | yes, read | `HCW-CloudAssessor_App`'s `REVIEW.md`, section R-003: "Resolved by owner decision (recorded 2026-10-25): MIT, and the repository is public." |
 | This repository agrees with it | yes, read | `LICENSE` is the MIT License, `pyproject.toml` has `license = "MIT"`, and `NOTICE` states MIT with the same decision and date |
 | No other place calls the license undecided | yes, searched | `README.md`, `NOTICE`, `pyproject.toml`, `docs/` and the workflows: no other hit. The remaining `[REVIEW REQUIRED]` marks are about other things (the attribution wording, R-005, which is still open upstream; and two website-side decisions) |
+
+### Later the same day: the pane's start screen, and a picture in the README
+
+`web/styles.css` got three rules the Cloud Crawler pane already has, so the dashed drop box no longer sits on top of
+its neighbours and the two "Download sample" links look like the button beside them. `README.md` shows the pane after
+a run on the built-in sample (`docs/assets/cloud-assessment-sample-result.png`, now in `repository.manifest.json`). No
+text, behaviour, route or message to the website changed, and the version is still 0.1.6: the live tool keeps the old
+look until the owner cuts the next version tag. Toolchain: Linux cloud session, no Docker daemon; uv with uv-managed
+CPython 3.15.3; Chromium driven by Playwright 1.63.0.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages` | yes | 52 packages resolved, nothing to install |
+| `uv run ruff check . && uv run ruff format --check .` | yes | `All checks passed!`, `62 files already formatted` |
+| `uv run python scripts/check-catalog.py` | yes | `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]`; `--doc` compared with `docs/rules/catalog.md`: identical |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1575 passed; coverage 96.01 percent (includes the manifest test, which now requires the picture) |
+| The browser suite (`tests/e2e/lab.spec.ts`) | yes, by hand, not through `make e2e` | 4 passed. `make e2e` downloads Playwright through `npx` and its server binds every interface, so the same suite was run with `@playwright/test` 1.63.0 from a scratch folder against the lab API and the host page started by hand on `127.0.0.1` (ports 8633 and 8634, the same environment variables as `playwright.config.ts`), with `--trace off` |
+| The fault, before and after, in a real browser | yes, 1280 x 900, light and dark | Before: the drop box spanned 272 to 343 px from the top while the paragraph above ended at 283 px and the button row below began at 329 px, and the links' background was the dark primary colour. After: paragraph ends at 283, drop box 297 to 371, button row from 381, and the links have the same background as "Use the sample export". The screenshots were read by eye as well |
+| The result tables at 1280 px | yes, measured | The findings table is exactly as wide as its box (1032 px), so no wrapping rule was added. The preview table of the uploaded rows is wider than its box (1839 px) and scrolls sideways inside it, as before: it shows every column of the export, which is by design |
+| The picture shows only sample data | yes, read | Visible names are `hcw-sample-*` only; the sample's one subscription id is `00000000-0000-0000-0000-000000000001` and is the only subscription id anywhere on the page (it is not inside the pictured part) |
+| Docker build, the image scan, the publish dry run | **no** | no Docker daemon here; no Dockerfile or workflow changed |
 
 ## Run 2026-12-16 (release 0.1.6 prepared)
 

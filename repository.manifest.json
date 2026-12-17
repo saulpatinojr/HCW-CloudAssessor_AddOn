@@ -11,7 +11,7 @@
     "samples/sample-resource-graph.json", "samples/sample-resource-graph.csv", "samples/sample-all-resources-export.csv",
     "docs/README.md", "docs/website-integration/integration-guide.md", "docs/website-integration/routes.md", "docs/api/openapi.yaml",
     "docs/deployment/lab-host.md", "docs/deployment/appliance.md", "docs/operations/runbook.md", "docs/security/threat-model.md",
-    "docs/demo/user-guide.md", "docs/demo/output-bundle.md", "docs/rules/catalog.md",
+    "docs/demo/user-guide.md", "docs/demo/output-bundle.md", "docs/assets/cloud-assessment-sample-result.png", "docs/rules/catalog.md",
     "docs/adr/README.md", "docs/adr/ADR-0001-lab-edition-upload-only-and-python-engine-seed.md",
     "docs/adr/ADR-0002-shared-addon-skeleton-no-kit-yet.md", "docs/adr/ADR-0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md",
     "docs/adr/ADR-0008-hard-edition-boundary-the-demo-cannot-construct-an-azure-provider.md",

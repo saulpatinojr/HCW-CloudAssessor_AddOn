@@ -21,6 +21,15 @@ report says so in data (`unknown`), not only in prose. It is not an audit.
 you can also run it on your own machine with the Quick start below and open `http://127.0.0.1:8080`. Either way there is
 no account and nothing to install in Azure: you export, you upload, you read.
 
+![The Cloud Assessment pane after a run on the built-in sample: a line saying 40 resources, 25 criteria and 95 findings (55 pass, 27 fail, 7 unknown, 6 not applicable); three scorecards, FinOps 69.1, Well-Architected cost 67.1 and Zero Trust 68.9, each with its coverage and its pillars; and the start of the findings table with its criterion, severity, resource, type, state and reason columns.](docs/assets/cloud-assessment-sample-result.png)
+
+*What a run looks like.* The picture shows the built-in fictional sample ("Use the sample export" in the pane), not a
+real estate: every resource is named `hcw-sample-*` and the sample's one subscription is the placeholder
+`00000000-0000-0000-0000-000000000001`. What you get back is described in
+[`docs/demo/output-bundle.md`](docs/demo/output-bundle.md) (the files in the report bundle) and
+[`docs/demo/user-guide.md`](docs/demo/user-guide.md) (how to make the export, what the pane does, and what an export
+cannot show).
+
 > **Status:** lab edition, not production. Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). Every criterion's
 > reference link is marked `[VERIFY]` until the owner confirms it; the attribution wording awaits owner review
 > (`[REVIEW REQUIRED]`, R-005).
