@@ -16,7 +16,10 @@ All notable changes to this repository are recorded here. The format follows Kee
   job of `ci.yml` run the no-tag check on every pull request, so the four version places cannot drift apart. The
   checkout of the publish job now fetches the full history, which the "is on `main`" check needs. Tests:
   `tests/unit/test_release_guard.py` and `tests/security/test_publish_images_release_guard.py`. The steps are under
-  "Releasing a version" in `docs/operations/runbook.md`. No new secret and no change to any job's permissions.
+  "Releasing a version" in `docs/operations/runbook.md`. No new secret and no change to any job's permissions. A release-candidate tag such as `v0.1.1-rc.1` (published once,
+  before the guard) is now refused: such a tag publishes nothing, but its name is then used up. Until the next release
+  pull request raises the version, a manual dry run on `main` is red by design, on the existing `v0.1.6` tag and on this
+  entry under `[Unreleased]`.
 
 ## [0.1.6] - 2026-12-16
 
