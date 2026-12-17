@@ -4,6 +4,13 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **`VALIDATION.md` no longer calls the license undecided.** Under "Limitations recorded" it said the MIT license was
+  `[REVIEW REQUIRED]` because the upstream decision R-003 was undecided. The owner decided it on 2026-10-25 (MIT, and
+  the repository is public; R-003 in `HCW-CloudAssessor_App`'s `REVIEW.md`), and `LICENSE`, `NOTICE` and
+  `pyproject.toml` already said MIT. Documents only; nothing in the application or the image changed.
+
 ### Added
 
 - **A release guard, the same one the Cloud Crawler add-on has.** A `v*` tag publishes the image and cannot be taken

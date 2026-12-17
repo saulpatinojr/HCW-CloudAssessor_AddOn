@@ -3,6 +3,25 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-17 (one stale statement about the license corrected; documents only)
+
+Under "Limitations recorded" this file still said the MIT license was `[REVIEW REQUIRED]` because the upstream decision
+R-003 was undecided. The owner decided it on 2026-10-25 (MIT, and the repository is public), so the line now says so.
+Nothing else changed: no code, no image, no workflow.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages` | yes | 52 packages resolved; uv-managed CPython 3.15.3 |
+| `uv run ruff check . && uv run ruff format --check .` | yes | `All checks passed!`, `62 files already formatted` |
+| `uv run python scripts/check-catalog.py` | yes | `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]` |
+| `docs/rules/catalog.md` is still what the engine generates | yes | `scripts/check-catalog.py --doc` compared with the file: identical (the file was not edited) |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1575 passed; coverage 96.01 percent |
+| `make e2e` (the browser suite) | **no** | the change touches neither the pane nor the API |
+| The decision, read at the source | yes, read | `HCW-CloudAssessor_App`'s `REVIEW.md`, section R-003: "Resolved by owner decision (recorded 2026-10-25): MIT, and the repository is public." |
+| This repository agrees with it | yes, read | `LICENSE` is the MIT License, `pyproject.toml` has `license = "MIT"`, and `NOTICE` states MIT with the same decision and date |
+| No other place calls the license undecided | yes, searched | `README.md`, `NOTICE`, `pyproject.toml`, `docs/` and the workflows: no other hit. The remaining `[REVIEW REQUIRED]` marks are about other things (the attribution wording, R-005, which is still open upstream; and two website-side decisions) |
+
 ## Run 2026-12-16 (release 0.1.6 prepared)
 
 This run prepares the version bump only and publishes nothing. The reason for the release is a rebuild of the image on
@@ -517,7 +536,8 @@ the image build runs it from `uv.lock` (see `infrastructure/README.md`), and CI 
   names stay as written and match no criterion (they are counted, not assessed).
 - Every `learnUrl` is the most plausible page on `learn.microsoft.com` or `www.finops.org` as of 2026-10-10 and is
   marked `[VERIFY]` (`verify: true`) until the owner confirms it; the attribution wording is `[REVIEW REQUIRED]` (R-005);
-  the MIT license is `[REVIEW REQUIRED]` (R-003 upstream undecided); the `downloads` sandbox capability is
+  the license is MIT and is settled (the owner's decision, recorded as R-003 in `HCW-CloudAssessor_App`'s `REVIEW.md`
+  on 2026-10-25; this line said "undecided" until 2026-12-17); the `downloads` sandbox capability is
   `[REVIEW REQUIRED]` on the website side; the base-image digest is `[VERIFY]` at the first image build.
 - The 5 MB cap stops reading at the limit and answers 413; the socket close past the limit is uvicorn's behaviour on an
   unread body and was observed only through the test client, not with a raw socket.
