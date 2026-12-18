@@ -59,12 +59,20 @@ jobs:
           load: true
           push: false
           tags: ${{ env.IMAGE }}:scan
-      - name: Edition boundary inside the image (import azure must fail; health must answer; non-root; licence label)
+      - name: Edition boundary inside the image (import azure must fail; health must answer; non-root; licence label; no sqlite3, dpkg-source or CP1255 locale)
         run: |
           set -euo pipefail
           if docker run --rm "${IMAGE}:scan" python -c "import azure"; then echo "::error::azure is importable in the lab image"; exit 1; fi
           if docker run --rm "${IMAGE}:scan" python -c "import msal"; then echo "::error::msal is importable in the lab image"; exit 1; fi
           if docker run --rm "${IMAGE}:scan" python -m pip --version; then echo "::error::pip is present in the runtime image"; exit 1; fi
+          # Three HIGH base-image findings Debian will never fix in Debian 13 (no-dsa); the scan below reports fixed
+          # findings only, so it never shows them. They stay out of reach only while their preconditions are missing.
+          # CVE-2026-119586 (libsqlite3-0): the flaw is in the sqlite3 command-line program.
+          if docker run --rm "${IMAGE}:scan" sh -c "command -v sqlite3"; then echo "::error::the sqlite3 command-line program is in the image (CVE-2026-119586 becomes reachable)"; exit 1; fi
+          # CVE-2026-91094 (dpkg): the flaw is in dpkg-source, shipped in dpkg-dev.
+          if docker run --rm "${IMAGE}:scan" sh -c "command -v dpkg-source"; then echo "::error::dpkg-source is in the image (CVE-2026-91094 becomes reachable)"; exit 1; fi
+          # CVE-2026-146838 (glibc): needs a yi_US, CP1255 or CP1258 locale; exit 0 also when locale -a cannot run.
+          if docker run --rm "${IMAGE}:scan" sh -c 'l=$(locale -a) || exit 0; printf "%s\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*) exit 0;; esac; exit 1'; then echo "::error::the image has a yi_US, CP1255 or CP1258 locale, or locale -a cannot run (CVE-2026-146838 may be reachable)"; exit 1; fi
           test "$(docker run --rm "${IMAGE}:scan" id -u)" = "10001"
           test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' "${IMAGE}:scan")" = "MIT" || { echo "::error::the image does not state its open-source licence (org.opencontainers.image.licenses=MIT)"; exit 1; }
           if docker run --rm -e IDENTITY_ENDPOINT=http://169.254.169.254 "${IMAGE}:scan"; then echo "::error::the image started under an identity endpoint"; exit 1; fi
