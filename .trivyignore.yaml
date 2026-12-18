@@ -18,7 +18,8 @@
 #   owner       the GitHub user who answers for the decision
 #   expired_at  the date the decision stops holding (YYYY-MM-DD, at most 180 days ahead). On that date Trivy stops
 #               hiding the finding (it shows in the register pass again), and the same test fails until someone
-#               re-reads the entry.
+#               re-reads the entry. Every Monday .github/workflows/register-expiry.yml looks 14 days ahead and opens
+#               one issue (label image-scan-register) for the entries that are due, before anything turns red.
 #
 # How to renew or remove an entry: run the publish-images.yml dry run (Actions, publish-images, Run workflow on main)
 # and read the register pass. If Debian has shipped a fix, the gate fails on it: rebuild so the image picks it up, then
