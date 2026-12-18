@@ -7,10 +7,11 @@
 #                      does not read this file, so nothing written here can ever hide a finding that has a fix: update
 #                      the base image or the package instead.
 #   the register pass  every HIGH and CRITICAL finding with no fix yet that this file does not accept is listed as a
-#                      warning and in a table in the run summary. It never fails the run; it asks the owner to decide.
+#                      warning and in a table in the run summary. It does not fail the run, and a broken pass shows a
+#                      warning instead of a silent result.
 #
-# What an entry is: a vulnerability in the Debian base image that has no fix, and that the owner has looked at and
-# chosen to live with for now. Every entry needs all four of these, and tests/security/test_image_accepted_risk.py fails
+# What an entry is: a vulnerability in the Debian base image that has no fix, with a reason it does not put this image
+# at risk for now. Every entry needs all four of these, and tests/security/test_image_accepted_risk.py fails
 # on every pull request when one is missing or wrong:
 #   id          the vulnerability id (CVE-..., GHSA-..., DSA-... or DLA-...)
 #   statement   the reason: why it does not put this image at risk, written so a stranger can check it (12 words or more)
@@ -32,9 +33,18 @@
 # The facts in the statements were checked the same day on that image's file system (pulled by digest and unpacked,
 # not run) and by importing every module of the lab application and the engine (40) in this repository's environment.
 #
-# Status: proposed with the first register pass. The owner accepts the entries by merging this file. The same 14 ids
-# are decided in HCW-CloudCrawler_App's register, whose image uses the same base; the reasons here are written for this
-# image and do not rely on that one.
+# Status: proposed by a session on 2026-12-18 and reviewed in its pull request; `owner` names who answers for each
+# decision. Renewing or removing an entry is a reviewed change. The reasons follow the owner's accepted register in
+# saulpatinojr/HCW-CloudCrawler_App, whose image uses the same base, and were re-checked for this image; they do not rely
+# on that one. Sessions merge their own pull requests here, so a merge is not the owner's acceptance: the owner can
+# reject any entry by removing it.
+#
+# Where the container's runtime limits come from: four statements below (CVE-2026-76642, -78408, -78409 and -78410)
+# rest partly on the container running with every Linux capability dropped (`cap_drop: ALL`) and `no-new-privileges`
+# (a setuid program cannot gain privileges). The image does not set either; whoever runs it does. Both are set by
+# docker-compose.yml (lines 22-25) for local use and by the website's lab-host role (saulpatinojr/HCW-HybridCloudWorks,
+# lab-host/ansible/roles/addons/tasks/main.yml, lines 319-322) on the lab host. Run the image without them and that part
+# of those four reasons does not hold.
 vulnerabilities:
   - id: CVE-2025-69720
     statement: >-
@@ -62,31 +72,45 @@ vulnerabilities:
   - id: CVE-2026-76642
     statement: >-
       util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount,
-      util-linux). The flaw is in mount(8) running post-mount hooks after a failed helper. It needs the mount system
-      call, which a container does not have without CAP_SYS_ADMIN, and a person already running commands inside the
-      container as uid 10001. The application never runs mount. Debian has no fix yet.
+      util-linux). The flaw is in mount(8) running post-mount hooks after a failed helper. mount and umount are installed
+      setuid root (mode 4755, checked in the v0.1.6 image's layer listing on 2026-12-18), so the setuid path is what
+      matters. As a non-root user, mount acts only on an /etc/fstab line marked user, users, owner or group, and
+      otherwise drops its setuid rights and goes on as that user (mount(8), "Non-superuser mounts",
+      https://man7.org/linux/man-pages/man8/mount.8.html); this image's /etc/fstab has no entries at all. The container
+      also runs with every capability dropped and no-new-privileges (see the header), so the setuid bit cannot give
+      mount any privilege and even root in the container could not mount. The application never runs mount, and a
+      person would first need to run commands inside the container as uid 10001. Debian has no fix yet.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-78408
     statement: >-
       util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in nsenter --join-cgroup. nsenter is
-      installed with the base image but needs privileges a container does not have (no CAP_SYS_ADMIN) and a person
-      already running commands inside it; the application never runs nsenter. Debian has no fix yet.
+      installed with the base image as an ordinary program (mode 0755, not setuid, checked in the v0.1.6 image's layer
+      listing on 2026-12-18), so it runs with the caller's rights, and entering another process's namespaces needs
+      CAP_SYS_ADMIN, which the container does not have: it runs as uid 10001 with every capability dropped and
+      no-new-privileges (see the header). The application never runs nsenter, and a person would first need to run
+      commands inside the container. Debian has no fix yet.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-78409
     statement: >-
-      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in the X-mount.subdir option, which
-      works only for a mount that an /etc/fstab entry authorizes. The image's /etc/fstab holds only the comment
-      "UNCONFIGURED FSTAB FOR BASE SYSTEM" and no entries (checked on 2026-12-18), so the option cannot be reached.
-      Debian has no fix yet.
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in the X-mount.subdir option. mount is
+      installed setuid root (mode 4755, v0.1.6 layer listing, 2026-12-18), but for a non-root user it acts only on an
+      /etc/fstab line marked user, users, owner or group (mount(8), "Non-superuser mounts",
+      https://man7.org/linux/man-pages/man8/mount.8.html), and this image's /etc/fstab holds only the comment
+      "UNCONFIGURED FSTAB FOR BASE SYSTEM" and no entries. fstab binds only non-root users; root inside the container is
+      held back by the runtime instead: every capability is dropped and no-new-privileges is set (see the header), so
+      no process in the container can mount. Debian has no fix yet.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-78410
     statement: >-
-      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in restricted bind mounts, which work
-      only for a mount that an /etc/fstab entry authorizes. The image's /etc/fstab has no entries (checked on
-      2026-12-18), so the flaw cannot be reached. Debian has no fix yet.
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in restricted bind mounts. mount is
+      installed setuid root (mode 4755, v0.1.6 layer listing, 2026-12-18), but for a non-root user it acts only on an
+      /etc/fstab line marked user, users, owner or group (mount(8), "Non-superuser mounts",
+      https://man7.org/linux/man-pages/man8/mount.8.html), and this image's /etc/fstab has no entries. fstab binds only
+      non-root users; root inside the container is held back by the runtime instead: every capability is dropped and
+      no-new-privileges is set (see the header), so no process in the container can mount. Debian has no fix yet.
     owner: saulpatinojr
     expired_at: 2027-01-23
   - id: CVE-2026-9538
@@ -151,11 +175,14 @@ vulnerabilities:
     statement: >-
       glibc (libc6, libc-bin 2.41-12+deb13u6). The buffer overflow needs a program to call wcrtomb or wcsrtombs while
       the active LC_CTYPE locale uses the CP1255 (or CP1258) character set; of glibc's locales only yi_US uses CP1255
-      and none uses CP1258. The image has no compiled locale besides C.utf8 (and the built-in C and POSIX), its
-      environment sets LANG=C.UTF-8, and nothing in the lab application or the engine calls setlocale or sets LOCPATH;
-      Python's own cp1255 codec does not use glibc. The container runs one Python process as uid 10001, and the C
+      and none uses CP1258. The image has no compiled locale besides C.utf8 (and the built-in C and POSIX), and its
+      environment sets LANG=C.UTF-8 (from the base image; read from the v0.1.6 image's configuration on 2026-12-18).
+      The only setlocale call is CPython's own at startup, setlocale(LC_CTYPE, ""), which takes the locale from that
+      environment, so it selects C.UTF-8 and cannot select a CP1255 or CP1258 character set the image does not have;
+      nothing in the lab application or the engine calls setlocale or sets LOCPATH, and Python's own cp1255 codec does
+      not use glibc. The container runs one Python process as uid 10001, and the C
       library cannot be removed. Debian marks it no-dsa (minor issue) for Debian 13. The edition boundary step of
       publish-images.yml and the image job of ci.yml fail if a yi_US, CP1255 or CP1258 locale is present or named in
-      the locale settings, or if locale -a cannot run.
+      the locale settings (in any letter case), or if locale -a cannot run.
     owner: saulpatinojr
     expired_at: 2027-01-23

@@ -3,7 +3,8 @@
 # connection (conventions-publishing.md): no DOCKERHUB_USERNAME/DOCKERHUB_TOKEN secrets, workload identity only.
 # Order: build locally -> edition-boundary check inside the image -> Trivy gate -> Trivy register pass -> push with
 # provenance + SBOM -> attest -> digest. The gate fails on fixable HIGH/CRITICAL findings; the register pass after it
-# warns about unfixed ones that .trivyignore.yaml (the accepted-risk register) does not accept, and never fails.
+# warns about unfixed ones that .trivyignore.yaml (the accepted-risk register) does not accept. It does not fail
+# the run; a broken register pass shows a warning.
 # A failing scan or boundary check publishes nothing. The website pins the printed digest in lab-host group_vars.
 # Until the owner creates the OIDC connection and sets DOCKERHUB_ENABLED=true / DOCKERHUB_CONNECTION=<uuid>, the push is
 # skipped and the website row stays `coming`.
@@ -61,7 +62,7 @@ jobs:
           load: true
           push: false
           tags: ${{ env.IMAGE }}:scan
-      - name: Edition boundary inside the image (import azure must fail; health must answer; non-root; licence label; no sqlite3, dpkg-source or CP1255 locale)
+      - name: Edition boundary inside the image (import azure must fail; health must answer; non-root; licence label; no sqlite3, dpkg-source, CP1255 or CP1258 locale)
         run: |
           set -euo pipefail
           if docker run --rm "${IMAGE}:scan" python -c "import azure"; then echo "::error::azure is importable in the lab image"; exit 1; fi
@@ -75,7 +76,7 @@ jobs:
           # CVE-2026-91094 (dpkg): the flaw is in dpkg-source, shipped in dpkg-dev.
           if docker run --rm "${IMAGE}:scan" sh -c "command -v dpkg-source"; then echo "::error::dpkg-source is in the image (CVE-2026-91094 becomes reachable)"; exit 1; fi
           # CVE-2026-146838 (glibc): needs a yi_US, CP1255 or CP1258 locale; exit 0 also when locale -a cannot run.
-          if docker run --rm "${IMAGE}:scan" sh -c 'l=$(locale -a) || exit 0; printf "%s\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *yi_US*|*[Cc][Pp]1255*) exit 0;; esac; exit 1'; then echo "::error::the image has a yi_US, CP1255 or CP1258 locale, or locale -a cannot run (CVE-2026-146838 may be reachable)"; exit 1; fi
+          if docker run --rm "${IMAGE}:scan" sh -c 'l=$(locale -a) || exit 0; printf "%s\n" "$l" | grep -qiE "yi_us|cp125[58]" && exit 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *[Yy][Ii]_[Uu][Ss]*|*[Cc][Pp]125[58]*) exit 0;; esac; exit 1'; then echo "::error::the image has a yi_US, CP1255 or CP1258 locale, or locale -a cannot run (CVE-2026-146838 may be reachable)"; exit 1; fi
           test "$(docker run --rm "${IMAGE}:scan" id -u)" = "10001"
           test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' "${IMAGE}:scan")" = "MIT" || { echo "::error::the image does not state its open-source licence (org.opencontainers.image.licenses=MIT)"; exit 1; }
           if docker run --rm -e IDENTITY_ENDPOINT=http://169.254.169.254 "${IMAGE}:scan"; then echo "::error::the image started under an identity endpoint"; exit 1; fi
@@ -91,17 +92,18 @@ jobs:
         with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
       # The accepted-risk register. The gate above shows fixable findings only, so a HIGH or CRITICAL finding that has
       # no fix yet never appears there. This second pass of the same Trivy lists every such finding that the register,
-      # .trivyignore.yaml, does not accept (an entry gives the reason, the owner and an expiry date). It never fails the
-      # run: exit-code 0, and continue-on-error so a Trivy error here only turns into the warning of the next step. The
+      # .trivyignore.yaml, does not accept (an entry gives the reason, the owner and an expiry date). It does not fail
+      # the run (exit-code 0, and continue-on-error), and a broken pass shows a warning from the next step instead. The
       # gate never reads the register, so an entry can never hide a finding that has a fix. skip-setup-trivy reuses the
-      # Trivy the gate installed; cache "false" and TRIVY_SKIP_DB_UPDATE keep the vulnerability database the gate used
-      # (the action's cache restore would otherwise put an older copy back). tests/security/test_image_accepted_risk.py
-      # holds the register's rules and the order of these steps.
-      - name: Register pass (HIGH/CRITICAL with no fix that .trivyignore.yaml does not accept; reports, never fails)
+      # Trivy the gate installed. cache "false", TRIVY_SKIP_DB_UPDATE and TRIVY_SKIP_JAVA_DB_UPDATE keep the databases
+      # the gate downloaded: both passes use Trivy's default cache directory, and the action's cache restore would
+      # otherwise put an older copy back. tests/security/test_image_accepted_risk.py holds the register's rules and the
+      # order and settings of these steps.
+      - name: Register pass (HIGH/CRITICAL with no fix that .trivyignore.yaml does not accept; reports, does not fail the run)
         id: register
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        env: { TRIVY_SKIP_DB_UPDATE: "true" }
+        env: { TRIVY_SKIP_DB_UPDATE: "true", TRIVY_SKIP_JAVA_DB_UPDATE: "true" }
         with:
           image-ref: "${{ env.IMAGE }}:scan"
           exit-code: "0"
@@ -113,33 +115,47 @@ jobs:
           cache: "false"
           format: json
           output: ${{ runner.temp }}/trivy-register.json
-      - name: Register pass summary (a warning and a table row for each finding not accepted; never fails)
+      # Runs even when an earlier step failed, so a broken register pass is always reported; it only reads the report
+      # with jq (no Python). A report that is not Trivy's JSON format 2 with a Results list ({}, "Results": null, a new
+      # format) reads as "could not be read", never as "every finding accepted". Every value from the report is escaped
+      # before it reaches a ::warning (%, CR, LF) or a table cell (backslash, |, line breaks).
+      - name: Register pass summary (a warning and a table row for each finding not accepted; does not fail the run)
+        if: always()
         env: { OUTCOME: "${{ steps.register.outcome }}" }
         run: |
           set -uo pipefail
           report="${RUNNER_TEMP}/trivy-register.json"
           note() { echo "::warning title=Accepted-risk register::$1"; { echo "### Accepted-risk register"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"; }
-          if [ "$OUTCOME" != "success" ] || [ ! -s "$report" ]; then note "The register pass did not finish (outcome: ${OUTCOME}), so findings with no fix were not checked against .trivyignore.yaml; see its log. The gate above still ran."; exit 0; fi
-          filter='[.Results[]? | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | group_by(.VulnerabilityID)[] | [.[0].VulnerabilityID, .[0].Severity, ([.[].PkgName] | unique | join(" ")), .[0].InstalledVersion, (.[0].Status // "unknown")] | @tsv'
-          if ! rows="$(jq -r "$filter" "$report")"; then note "The register report could not be read; see the log of the register pass."; exit 0; fi
+          if [ "${OUTCOME:-}" != "success" ] || [ ! -s "$report" ]; then note "The register pass did not finish (outcome: ${OUTCOME:-none}), so findings with no fix were not checked against .trivyignore.yaml; see its log."; exit 0; fi
+          check='.SchemaVersion == 2 and (.Results | type == "array")'
+          lib='def wesc: tostring | gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+            def tesc: tostring | gsub("\\\\"; "\\\\") | gsub("\\|"; "\\|") | gsub("[\r\n]"; " ");
+            def found: [.Results[] | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")]
+              | group_by(.VulnerabilityID)[]
+              | {id: .[0].VulnerabilityID, severity: .[0].Severity, packages: ([.[].PkgName] | unique | join(" ")),
+                 version: .[0].InstalledVersion, status: (.[0].Status // "unknown")};'
+          warn='found | "::warning title=Not in the accepted-risk register::\(.id | wesc) (\(.severity | wesc)) in \(.packages | wesc) \(.version | wesc) has no fix (\(.status | wesc)) and is not accepted in .trivyignore.yaml"'
+          row='found | "| \(.id | tesc) | \(.severity | tesc) | \(.packages | tesc) | \(.version | tesc) | \(.status | tesc) |"'
+          if ! jq -e "$check" "$report" > /dev/null 2>&1 || ! warnings="$(jq -r "$lib $warn" "$report")" || ! rows="$(jq -r "$lib $row" "$report")"; then
+            note "The register report could not be read (it is not Trivy's JSON format 2 with a Results list), so findings with no fix were not checked against .trivyignore.yaml; see the log of the register pass."
+            exit 0
+          fi
           if [ -z "$rows" ]; then
             { echo "### Accepted-risk register"; echo; echo "Every HIGH or CRITICAL finding with no fix is accepted in \`.trivyignore.yaml\`, with a reason, an owner and an expiry date."; } >> "$GITHUB_STEP_SUMMARY"
             echo "register pass: every HIGH or CRITICAL finding with no fix is accepted in .trivyignore.yaml"
             exit 0
           fi
           count="$(printf '%s\n' "$rows" | wc -l | tr -d ' ')"
+          printf '%s\n' "$warnings"
           {
             echo "### Accepted-risk register: ${count} finding(s) with no fix are not accepted"
             echo
             echo "Each needs a decision: add an entry to \`.trivyignore.yaml\` (a reason a stranger can check, an owner and an expiry date at most 180 days ahead), or change the image so the package is gone. This does not stop the run."
             echo
-            echo "| Vulnerability | Severity | Packages | Installed version | Debian status |"
+            echo "| Vulnerability | Severity | Packages | Installed version | Status |"
             echo "| --- | --- | --- | --- | --- |"
+            printf '%s\n' "$rows"
           } >> "$GITHUB_STEP_SUMMARY"
-          while IFS=$'\t' read -r id severity packages version status; do
-            echo "::warning title=Not in the accepted-risk register::${id} (${severity}) in ${packages} ${version} has no fix (${status}) and is not accepted in .trivyignore.yaml"
-            echo "| ${id} | ${severity} | ${packages} | ${version} | ${status} |" >> "$GITHUB_STEP_SUMMARY"
-          done <<< "$rows"
           exit 0
       - name: Publishing is enabled (repository variables DOCKERHUB_ENABLED and DOCKERHUB_CONNECTION)
         id: gate
