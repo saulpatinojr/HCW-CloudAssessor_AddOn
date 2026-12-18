@@ -3,6 +3,75 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-18 (review fixes to the accepted-risk register, in the same pull request)
+
+A review of the register change found gaps; this run is for the commit that answers them. The register pass now also
+sets `TRIVY_SKIP_JAVA_DB_UPDATE`; the summary step runs `if: always()`, reads the report only when it is Trivy's JSON
+format 2 with a `Results` list, escapes every value it copies into a warning or a table cell, and calls its last column
+"Status". The four util-linux reasons now say `mount` and `umount` are setuid root and rest on an empty `/etc/fstab`
+and on the runtime's dropped capabilities and `no-new-privileges`, which the image does not set (the register's header
+says where they are set). The glibc reason now names CPython's one startup `setlocale` call. The locale-settings check
+in both workflows now catches CP1258 and a lower-case `yi_us`. `.dockerignore` lists `.cache` and `trivy_envs.txt`
+(what the Trivy action leaves in the workspace). No image, Dockerfile, application code or version changed.
+Toolchain: as in the run below.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages`, ruff, `check-catalog.py`, `pytest --cov=src` | yes | `All checks passed!`, `64 files already formatted`; `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]`; `release version consistent: 0.1.6`; 1656 passed, coverage 96 percent |
+| The new tests bite | yes | each mutation in `test_a_weakened_workflow_is_noticed` (no `continue-on-error`, no `TRIVY_SKIP_JAVA_DB_UPDATE`, no `TRIVY_SKIP_DB_UPDATE`, `cache: "true"`, the summary's `if:` removed or made `false`, `always() && false` or `success()`, an `if: false` on the register pass, a `TRIVY_` setting in the workflow's or the job's `env`, a `cache-dir` on either pass, `continue-on-error` on the gate) is reported; a `trivy.yaml` or `trivy.yml` at a made-up root is reported; the old locale pattern is reported in both workflows |
+| The summary step's shell | yes | run by the tests on `{}`, `{"SchemaVersion": 2, "Results": null}`, no `Results`, `SchemaVersion` 3, a list, and text that is not JSON: each gives the "could not be read" warning and never "every finding accepted"; a value holding `%0A`, `\|`, a backslash, a line break and a carriage return is escaped (`%250A`, `%0A`, `%0D`, `%25` in the warning; `\|`, `\\`, a space in the table). Run by hand on the real Trivy 0.69.3 JSON report of v0.1.6 (made without the register): 14 warnings, a 14-row table, exit 0 |
+| The locale pattern | yes | the tests run `case` in `sh`: `yi_US.CP1255`, `yi_us.cp1255`, `vi_VN.CP1258`, `xx.cp1258` and `en_US.CP1255` are caught; `C.UTF-8`, `en_US.UTF-8` and an empty value are not; the old pattern misses `vi_VN.CP1258` |
+| Setuid and setgid files in the image | yes, read | the v0.1.6 image (`hybridcloudworks/img-ca-lab-addon:v0.1.6`, linux/amd64 manifest `sha256:c76373f1...`) pulled layer by layer from the registry and listed with `tar -tvzf`, never unpacked or run: setuid root (`-rwsr-xr-x 0/0`) `usr/bin/mount`, `umount`, `su`, `newgrp` (base layer) and `chfn`, `chsh`, `gpasswd`, `passwd` (replaced by the security-update layer, same mode); setgid shadow (`-rwxr-sr-x 0/42`) `usr/bin/chage`, `expiry` and `usr/sbin/unix_chkpwd`; `usr/bin/nsenter` is `-rwxr-xr-x`, not setuid. No later layer removes or changes `mount` or `umount`. This repository's Dockerfile changes none of them |
+| `LANG=C.UTF-8` | yes, read | the image configuration's `Env` (from the registry) has `LANG=C.UTF-8`, set by the base image's `ENV LANG=C.UTF-8` |
+| `mount(8)` on non-root mounts | yes, read | https://man7.org/linux/man-pages/man8/mount.8.html, "Non-superuser mounts": only an fstab line with `user` (or `users`, `owner`, `group`) lets a non-root user mount, and otherwise mount drops its setuid rights and continues as that user |
+| Where `cap_drop: ALL` and `no-new-privileges` are set | yes, read | `docker-compose.yml` lines 22-25; `lab-host/ansible/roles/addons/tasks/main.yml` lines 319-322 on `main` of `saulpatinojr/HCW-HybridCloudWorks`. The image sets neither |
+| actionlint and zizmor | yes | actionlint: no findings; zizmor `--offline`: `No findings to report`. `ci.yml` kept its line count (256), and the two lines `.github/zizmor.yml` names (`ci.yml:241`, `core-update.yml:177`) are still the Playwright installs |
+| The Trivy version in CI | **no** | CI does not pin one: `aquasecurity/trivy-action` v0.36.0 installs its default, Trivy v0.70.0, while the checks here used Trivy 0.69.3. The `publish-images.yml` dry run is where 0.70.0 meets the register |
+| The two passes in GitHub Actions | **no** | no Docker daemon here; the `publish-images.yml` dry run on the merge commit is the check |
+
+## Run 2026-12-18 (an accepted-risk register for the image scan)
+
+The Trivy scan in `publish-images.yml` (the gate) fails on HIGH and CRITICAL findings that have a fix and is unchanged.
+A second Trivy pass after it, the register pass, now lists HIGH and CRITICAL findings with no fix that
+`.trivyignore.yaml` does not accept, as warnings and a table in the run summary. It does not fail the run, and a
+broken pass shows a warning. The register
+starts with 14 entries. No image, Dockerfile, application code or version changed. Toolchain: Linux cloud session, no
+Docker daemon; uv 0.13.17 with uv-managed CPython 3.15.3; Trivy 0.69.3 as a stand-alone binary; actionlint 1.7.12 and
+zizmor 1.31.1 (the versions `ci.yml` pins).
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages` | yes | 52 packages resolved, nothing to install |
+| `uv run ruff check . && uv run ruff format --check .` | yes | `All checks passed!`, `64 files already formatted` |
+| `uv run python scripts/check-catalog.py` | yes | `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]`; `--doc` compared with `docs/rules/catalog.md`: identical |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1622 passed; coverage 96.01 percent |
+| The new test bites | yes | an entry's `expired_at` moved to 2027-07-01 (more than 180 days ahead): 1 failed; `ignore-unfixed: true` removed from the gate: 3 failed (`the gate lost ignore-unfixed: true`); both put back: 35 passed |
+| actionlint and zizmor on the workflows | yes | actionlint: no findings; zizmor `--offline`: `No findings to report` (the line numbers in `.github/zizmor.yml` still point at the same two lines, because `ci.yml` kept its line count) |
+| What the 14 entries answer | yes | Trivy 0.69.3 on the published `hybridcloudworks/img-ca-lab-addon:v0.1.6` (Debian 13.8): 0 fixable HIGH or CRITICAL; 14 HIGH with no fix, each listed once in `.trivyignore.yaml`; 0 in the Python packages |
+| The register hides exactly those, and only while it holds | yes | `trivy convert --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL` on that scan: 0 left. With one id changed and one entry's date moved into the past: exactly those two left |
+| The facts in the reasons | yes, read | the image's layers pulled by digest and unpacked, not run: `/etc/fstab` has no entries; no `sqlite3`, `dpkg-source`, `getfacl`, `setfacl`, `homectl` or `Archive/Tar.pm`; the only compiled locale is `C.utf8`; `LANG=C.UTF-8`; user `10001:10001`; command `python -m cloud_assessment_lab`; libacl is linked only by base tools (`cp`, `mv`, `install`, `sed`, `tar`, `useradd`, `usermod`) and libsqlite3 only by `liblastlog2` and Python's `_sqlite3`; no installed Python package mentions SQLite or calls `setlocale`. Importing all 40 modules of the lab application and the engine loaded neither `sqlite3` nor libsqlite3 nor libacl |
+| The summary step's shell | yes | the step's script run with the two reports above and with no report: a table and two warnings; a single "every finding is accepted" line; one warning that the pass did not finish. Exit 0 every time |
+| The action reads a single `.yaml` ignore file as YAML | yes, read | `entrypoint.sh` of `aquasecurity/trivy-action` at the pinned commit `ed142fd0`: one `.yaml` file is passed to Trivy as it is (`TRIVY_IGNOREFILE`); Trivy's default ignore file is `.trivyignore`, so the gate, which names none, does not read `.trivyignore.yaml` |
+| The two passes in GitHub Actions | **no** | no Docker daemon here. The `publish-images.yml` dry run on the merge commit is the check: it should show the gate passing and the register summary saying every finding with no fix is accepted |
+| `make e2e` | **no** | the change touches neither the pane nor the API |
+
+## Run 2026-12-18 (guard three unfixable base-image findings, #151, merged as `fa7eeb7`)
+
+This entry was missing when #151 merged; its checks were run again afterwards, on `fa7eeb7` itself in a separate
+working folder. #151 added three probes to `ci.yml`'s `image` job and `publish-images.yml`'s edition boundary step (no
+`sqlite3` program, no `dpkg-source`, no yi_US, CP1255 or CP1258 locale) and
+`tests/security/test_image_unfixable_findings_guard.py`. Its locale-settings pattern missed CP1258 and a lower-case
+`yi_us`; the run above fixes that. Toolchain: Linux cloud session, no Docker daemon; uv 0.13.17, CPython 3.15.3.
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages` and ruff | yes | `All checks passed!`, `63 files already formatted` |
+| `uv run python scripts/check-catalog.py` | yes | `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]` |
+| `uv run pytest -q --cov=src` | yes | 1587 passed; coverage 96 percent |
+| actionlint and zizmor `--offline` | yes | actionlint: no findings; zizmor: `No findings to report` |
+| The probes inside a built image | **no** (here) | no Docker daemon here; the `image` job of `ci.yml` on the merge commit `fa7eeb7` finished with success (read from its check runs) |
+
 ## Run 2026-12-17 (one stale statement about the license corrected; then the pane's start screen fixed and a picture added)
 
 Under "Limitations recorded" this file still said the MIT license was `[REVIEW REQUIRED]` because the upstream decision

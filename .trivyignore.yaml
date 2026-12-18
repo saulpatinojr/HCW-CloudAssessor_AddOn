@@ -1,0 +1,188 @@
+# Accepted risk for the lab image scan. Trivy reads this file (`--ignorefile`, through the action's `trivyignores`
+# input) in the register pass of .github/workflows/publish-images.yml, which runs on every release tag and every
+# manual dry run, right after the gate.
+#
+# The two passes, and why this file is read by only one of them:
+#   the gate           HIGH and CRITICAL findings that have a fix available (`ignore-unfixed: true`) fail the run. It
+#                      does not read this file, so nothing written here can ever hide a finding that has a fix: update
+#                      the base image or the package instead.
+#   the register pass  every HIGH and CRITICAL finding with no fix yet that this file does not accept is listed as a
+#                      warning and in a table in the run summary. It does not fail the run, and a broken pass shows a
+#                      warning instead of a silent result.
+#
+# What an entry is: a vulnerability in the Debian base image that has no fix, with a reason it does not put this image
+# at risk for now. Every entry needs all four of these, and tests/security/test_image_accepted_risk.py fails
+# on every pull request when one is missing or wrong:
+#   id          the vulnerability id (CVE-..., GHSA-..., DSA-... or DLA-...)
+#   statement   the reason: why it does not put this image at risk, written so a stranger can check it (12 words or more)
+#   owner       the GitHub user who answers for the decision
+#   expired_at  the date the decision stops holding (YYYY-MM-DD, at most 180 days ahead). On that date Trivy stops
+#               hiding the finding (it shows in the register pass again), and the same test fails until someone
+#               re-reads the entry.
+#
+# How to renew or remove an entry: run the publish-images.yml dry run (Actions, publish-images, Run workflow on main)
+# and read the register pass. If Debian has shipped a fix, the gate fails on it: rebuild so the image picks it up, then
+# delete the entry. If there is still no fix, check that the statement is still true, move expired_at forward (never
+# more than 180 days) and say so in the pull request. Do not add an entry only to make a warning go away: the reason must
+# be one you could defend to a reviewer.
+#
+# The scan these entries answer: Trivy 0.69.3 on 2026-12-18 against the published image
+# hybridcloudworks/img-ca-lab-addon:v0.1.6 (Debian 13.8, Python 3.15.3; base python:3.15.3-slim-trixie by the digest in
+# infrastructure/docker/versions.env). 0 fixable HIGH or CRITICAL findings; 14 HIGH findings with no fix, one entry
+# each below; 0 findings in the Python packages. MEDIUM and LOW findings are not gated and are not listed here.
+# The facts in the statements were checked the same day on that image's file system (pulled by digest and unpacked,
+# not run) and by importing every module of the lab application and the engine (40) in this repository's environment.
+#
+# Status: proposed by a session on 2026-12-18 and reviewed in its pull request; `owner` names who answers for each
+# decision. Renewing or removing an entry is a reviewed change. The reasons follow the owner's accepted register in
+# saulpatinojr/HCW-CloudCrawler_App, whose image uses the same base, and were re-checked for this image; they do not rely
+# on that one. Sessions merge their own pull requests here, so a merge is not the owner's acceptance: the owner can
+# reject any entry by removing it.
+#
+# Where the container's runtime limits come from: four statements below (CVE-2026-76642, -78408, -78409 and -78410)
+# rest partly on the container running with every Linux capability dropped (`cap_drop: ALL`) and `no-new-privileges`
+# (a setuid program cannot gain privileges). The image does not set either; whoever runs it does. Both are set by
+# docker-compose.yml (lines 22-25) for local use and by the website's lab-host role (saulpatinojr/HCW-HybridCloudWorks,
+# lab-host/ansible/roles/addons/tasks/main.yml, lines 319-322) on the lab host. Run the image without them and that part
+# of those four reasons does not hold.
+vulnerabilities:
+  - id: CVE-2025-69720
+    statement: >-
+      ncurses (libncursesw6, libtinfo6, ncurses-base, ncurses-bin 6.5+20250216-2). The stack overflow is in the infocmp
+      command-line tool. infocmp is installed with the base image, but nothing in the lab image runs it: the container
+      runs one process, python -m cloud_assessment_lab, as uid 10001, so an attacker would first need to run commands
+      inside the container. Debian has no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-16742
+    statement: >-
+      systemd (libsystemd0, libudev1 257.13-1~deb13u1). The flaw is in systemd-homed. Only the two client libraries are
+      installed; systemd-homed and homectl are not in the image, and a container has no homed-managed users. Debian has
+      no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-54369
+    statement: >-
+      acl (libacl1 2.3.2-2+b1). The symlink flaw needs a privileged program to call the libacl path functions on a path
+      an attacker controls. getfacl and setfacl are not in the image; the only programs that link libacl are base tools
+      (cp, mv, install, sed, tar, useradd, usermod) that the application never runs; no Python extension module links
+      it; and the container has no privileged process (it runs as uid 10001). Debian has no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-76642
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount,
+      util-linux). The flaw is in mount(8) running post-mount hooks after a failed helper. mount and umount are installed
+      setuid root (mode 4755, checked in the v0.1.6 image's layer listing on 2026-12-18), so the setuid path is what
+      matters. As a non-root user, mount acts only on an /etc/fstab line marked user, users, owner or group, and
+      otherwise drops its setuid rights and goes on as that user (mount(8), "Non-superuser mounts",
+      https://man7.org/linux/man-pages/man8/mount.8.html); this image's /etc/fstab has no entries at all. The container
+      also runs with every capability dropped and no-new-privileges (see the header), so the setuid bit cannot give
+      mount any privilege and even root in the container could not mount. The application never runs mount, and a
+      person would first need to run commands inside the container as uid 10001. Debian has no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-78408
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in nsenter --join-cgroup. nsenter is
+      installed with the base image as an ordinary program (mode 0755, not setuid, checked in the v0.1.6 image's layer
+      listing on 2026-12-18), so it runs with the caller's rights, and entering another process's namespaces needs
+      CAP_SYS_ADMIN, which the container does not have: it runs as uid 10001 with every capability dropped and
+      no-new-privileges (see the header). The application never runs nsenter, and a person would first need to run
+      commands inside the container. Debian has no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-78409
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in the X-mount.subdir option. mount is
+      installed setuid root (mode 4755, v0.1.6 layer listing, 2026-12-18), but for a non-root user it acts only on an
+      /etc/fstab line marked user, users, owner or group (mount(8), "Non-superuser mounts",
+      https://man7.org/linux/man-pages/man8/mount.8.html), and this image's /etc/fstab holds only the comment
+      "UNCONFIGURED FSTAB FOR BASE SYSTEM" and no entries. fstab binds only non-root users; root inside the container is
+      held back by the runtime instead: every capability is dropped and no-new-privileges is set (see the header), so
+      no process in the container can mount. Debian has no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-78410
+    statement: >-
+      util-linux 2.41.5-0+deb13u1 (same packages as CVE-2026-76642). The flaw is in restricted bind mounts. mount is
+      installed setuid root (mode 4755, v0.1.6 layer listing, 2026-12-18), but for a non-root user it acts only on an
+      /etc/fstab line marked user, users, owner or group (mount(8), "Non-superuser mounts",
+      https://man7.org/linux/man-pages/man8/mount.8.html), and this image's /etc/fstab has no entries. fstab binds only
+      non-root users; root inside the container is held back by the runtime instead: every capability is dropped and
+      no-new-privileges is set (see the header), so no process in the container can mount. Debian has no fix yet.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-9538
+    statement: >-
+      perl-base 5.40.1-6+deb13u1 (Trivy status fix_deferred: Debian has chosen not to fix it yet). The flaw is in the
+      Perl module Archive::Tar. The module is not in the image (no Archive/Tar.pm anywhere in its file system, checked on
+      2026-12-18) and nothing in the lab image runs Perl, so the finding names a package that does not ship the
+      vulnerable code.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119373
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that feeds SQLite a crafted FTS5 (full-text
+      search) table with negative rowids and a prefix MATCH query. Nothing in the lab image uses SQLite: no file of the
+      lab application, the engine or their installed dependencies mentions it, and importing all 40 modules of the lab
+      application and the engine on Python 3.15.3 loaded neither Python's sqlite3 module nor libsqlite3. The library
+      comes with the python base image; the only other files that link it are the login-records library and Python's
+      own _sqlite3 module, which nothing imports. The container runs one Python process as uid 10001. Debian has marked
+      it minor and will not issue a fix for Debian 13 (no-dsa).
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119374
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that feeds SQLite an attacker-supplied
+      database file with a corrupted FTS5 index and then deletes rows from that index while FTS5's secure-delete option
+      is turned on. Nothing in the lab image uses SQLite: no file of the lab application, the engine or their installed
+      dependencies mentions it, and importing all 40 modules of the lab application and the engine on Python 3.15.3
+      loaded neither Python's sqlite3 module nor libsqlite3. The uploads the lab accepts are parsed as JSON or CSV, never
+      opened as a database. The container runs one Python process as uid 10001. Debian has marked it minor and will not
+      issue a fix for Debian 13 (no-dsa).
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119379
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). Exploiting it needs a program that feeds SQLite an attacker-supplied
+      changeset applied through the session extension. Nothing in the lab image uses SQLite: no file of the lab
+      application, the engine or their installed dependencies mentions it, and importing all 40 modules of the lab
+      application and the engine on Python 3.15.3 loaded neither Python's sqlite3 module nor libsqlite3. The container
+      runs one Python process as uid 10001. Debian has marked it minor and will not issue a fix for Debian 13 (no-dsa).
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-119586
+    statement: >-
+      sqlite3 (libsqlite3-0 3.46.1-7+deb13u2). The command injection is in the sqlite3 command-line shell's .recover
+      command, which writes out dot-commands planted in a crafted database. That shell comes with the sqlite3 package,
+      which is not installed in this image; only the library is, and it cannot be removed because the essential
+      util-linux package needs it through liblastlog2-2. Nothing in the lab image uses SQLite, and the container runs
+      one Python process as uid 10001. Debian marks it no-dsa (minor issue) for Debian 13. The edition boundary step of
+      publish-images.yml and the image job of ci.yml fail if a sqlite3 program is ever present.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-91094
+    statement: >-
+      dpkg (dpkg 1.22.22). The directory traversal is in dpkg-source, when it unpacks a Debian 3.0 (quilt) source
+      package. dpkg-source belongs to the dpkg-dev package, which is not installed in this image, and nothing in the lab
+      image unpacks source packages: the container runs one Python process as uid 10001. dpkg itself is an essential
+      package and stays. Debian marks it no-dsa (minor issue) for Debian 13, so no update is coming. The edition
+      boundary step of publish-images.yml and the image job of ci.yml fail if dpkg-source is ever present.
+    owner: saulpatinojr
+    expired_at: 2027-01-23
+  - id: CVE-2026-146838
+    statement: >-
+      glibc (libc6, libc-bin 2.41-12+deb13u6). The buffer overflow needs a program to call wcrtomb or wcsrtombs while
+      the active LC_CTYPE locale uses the CP1255 (or CP1258) character set; of glibc's locales only yi_US uses CP1255
+      and none uses CP1258. The image has no compiled locale besides C.utf8 (and the built-in C and POSIX), and its
+      environment sets LANG=C.UTF-8 (from the base image; read from the v0.1.6 image's configuration on 2026-12-18).
+      The only setlocale call is CPython's own at startup, setlocale(LC_CTYPE, ""), which takes the locale from that
+      environment, so it selects C.UTF-8 and cannot select a CP1255 or CP1258 character set the image does not have;
+      nothing in the lab application or the engine calls setlocale or sets LOCPATH, and Python's own cp1255 codec does
+      not use glibc. The container runs one Python process as uid 10001, and the C
+      library cannot be removed. Debian marks it no-dsa (minor issue) for Debian 13. The edition boundary step of
+      publish-images.yml and the image job of ci.yml fail if a yi_US, CP1255 or CP1258 locale is present or named in
+      the locale settings (in any letter case), or if locale -a cannot run.
+    owner: saulpatinojr
+    expired_at: 2027-01-23

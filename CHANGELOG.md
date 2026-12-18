@@ -6,6 +6,30 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Security
 
+- **The image scan now has an accepted-risk register, so findings with no fix are seen and decided.** The scan in
+  `publish-images.yml` (the release and its dry run) only ever failed on HIGH or CRITICAL findings that have a fix
+  ("fixed only"), so findings with no fix yet were never shown to anyone. That check, the gate, is unchanged and still
+  stops the run. A second pass of the same pinned Trivy now runs right after it, includes findings with no fix, and
+  lists every one that the new file `.trivyignore.yaml` does not accept, as a warning and a table in the run summary.
+  It does not fail the run, and a broken register pass shows a warning rather than a silent result. Each entry in `.trivyignore.yaml` (the "register") names the
+  vulnerability, gives a reason a stranger can check, names the owner who answers for it, and has an expiry date at
+  most 180 days ahead, after which the finding shows again. The gate never reads the file, so an entry can never hide
+  a finding that has a fix. The file starts with the 14 HIGH findings with no fix in the published image v0.1.6 (all
+  in the Debian 13 base: ncurses, systemd, acl, util-linux, perl-base, SQLite, dpkg and glibc), each with a reason
+  checked on that image, all expiring on 2027-01-23. The entries were proposed by a session on 2026-12-18 and reviewed
+  in its pull request; `owner` names who answers for each decision, and renewing or removing an entry is a reviewed
+  change. The reasons follow the owner's accepted register in `HCW-CloudCrawler_App` and were re-checked for this
+  image; the owner can reject any entry by removing it. Four util-linux reasons rest partly on how the container is
+  run (every capability dropped and `no-new-privileges`, set by `docker-compose.yml` and the website's lab-host role,
+  not by the image), and the register's header says so. The summary reads the report only when it is Trivy's JSON
+  format 2 with a list of results, so an empty or changed report shows a warning instead of "every finding accepted",
+  and it escapes every value it copies into a warning or a table cell. `tests/security/test_image_accepted_risk.py` fails on every pull
+  request when an entry is incomplete, past its date, too far ahead or listed twice, or when the gate or the register
+  pass is weakened or moved (including a Trivy setting in the workflow's or the job's settings, a separate cache
+  folder for either pass, a `trivy.yaml` at the root, or a summary step that is not `if: always()`), and it runs the
+  summary step's own shell against made-up reports. `.trivyignore.yaml` is listed in `repository.manifest.json`, and the threat model
+  (`docs/security/threat-model.md`) says what the scan now does. The image itself does not change, and this entry does
+  not change the version.
 - **The build now stops if the image ever gains what three unfixable base-image findings need.** The base image
   (Debian 13) carries three HIGH findings that Debian has said it will never fix in Debian 13 (`no-dsa`):
   CVE-2026-119586 in `libsqlite3-0` (the flaw is in the `sqlite3` command-line program), CVE-2026-91094 in `dpkg` (the
@@ -15,7 +39,10 @@ All notable changes to this repository are recorded here. The format follows Kee
   `sqlite3` program, no `dpkg-source` and no such locale. The `image` job of `ci.yml` (every pull request) and the
   edition boundary step of `publish-images.yml` (the dry run and the release) now check all three and fail if one
   appears, and `tests/security/test_image_unfixable_findings_guard.py` fails if a check is removed from either
-  file. The image itself does not change, and this entry does not change the version.
+  file. The check of the locale settings (`LANG`, `LC_ALL`, `LC_CTYPE`) first missed CP1258 and a lower-case `yi_us`,
+  although the list of installed locales already covered both; it now catches `yi_US` in any letter case, CP1255 and
+  CP1258, and the test runs the pattern in a shell to prove it. The image itself does not change, and this entry does
+  not change the version.
 
 ### Fixed
 
