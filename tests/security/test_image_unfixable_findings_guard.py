@@ -1,8 +1,10 @@
 """Both workflows that build the image check that three unfixable base-image findings stay out of reach.
 
 The base image (python:3.15.3-slim-trixie, Debian 13) carries three HIGH findings that Debian has marked `no-dsa`: no
-fix will ship in Debian 13. The Trivy step in publish-images.yml runs with `ignore-unfixed: true` (it reports fixed
-findings only), so these three never show. Each is out of reach only while the image lacks its precondition:
+fix will ship in Debian 13. The Trivy gate in publish-images.yml runs with `ignore-unfixed: true` (it fails on fixed
+findings only), so these three never stop a release; the register pass after it lists them, and they are accepted in
+`.trivyignore.yaml` (tests/security/test_image_accepted_risk.py). Each is out of reach only while the image lacks its
+precondition:
 
   - CVE-2026-119586 in libsqlite3-0: the flaw is in the `sqlite3` command-line program's `.recover`; the image must
     have no `sqlite3` program.

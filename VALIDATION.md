@@ -3,6 +3,32 @@
 What was executed for this edition and what was not, per run. "Here" is the authoring container (no Docker daemon, PyPI
 and the Playwright CDN reachable through a proxy). Dates are the run date.
 
+## Run 2026-12-18 (an accepted-risk register for the image scan)
+
+The Trivy scan in `publish-images.yml` (the gate) fails on HIGH and CRITICAL findings that have a fix and is unchanged.
+A second Trivy pass after it, the register pass, now lists HIGH and CRITICAL findings with no fix that
+`.trivyignore.yaml` does not accept, as warnings and a table in the run summary, and never fails the run. The register
+starts with 14 entries. No image, Dockerfile, application code or version changed. Toolchain: Linux cloud session, no
+Docker daemon; uv 0.13.17 with uv-managed CPython 3.15.3; Trivy 0.69.3 as a stand-alone binary; actionlint 1.7.12 and
+zizmor 1.31.1 (the versions `ci.yml` pins).
+
+| Check | Executed here | Result |
+| --- | --- | --- |
+| `uv sync --all-packages` | yes | 52 packages resolved, nothing to install |
+| `uv run ruff check . && uv run ruff format --check .` | yes | `All checks passed!`, `64 files already formatted` |
+| `uv run python scripts/check-catalog.py` | yes | `catalog 1.1.0: 25 criteria, 25 with learnUrl marked [VERIFY]`; `--doc` compared with `docs/rules/catalog.md`: identical |
+| `uv run python scripts/check_release_version.py` | yes | `release version consistent: 0.1.6` |
+| `uv run pytest -q --cov=src` | yes | 1622 passed; coverage 96.01 percent |
+| The new test bites | yes | an entry's `expired_at` moved to 2027-07-01 (more than 180 days ahead): 1 failed; `ignore-unfixed: true` removed from the gate: 3 failed (`the gate lost ignore-unfixed: true`); both put back: 35 passed |
+| actionlint and zizmor on the workflows | yes | actionlint: no findings; zizmor `--offline`: `No findings to report` (the line numbers in `.github/zizmor.yml` still point at the same two lines, because `ci.yml` kept its line count) |
+| What the 14 entries answer | yes | Trivy 0.69.3 on the published `hybridcloudworks/img-ca-lab-addon:v0.1.6` (Debian 13.8): 0 fixable HIGH or CRITICAL; 14 HIGH with no fix, each listed once in `.trivyignore.yaml`; 0 in the Python packages |
+| The register hides exactly those, and only while it holds | yes | `trivy convert --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL` on that scan: 0 left. With one id changed and one entry's date moved into the past: exactly those two left |
+| The facts in the reasons | yes, read | the image's layers pulled by digest and unpacked, not run: `/etc/fstab` has no entries; no `sqlite3`, `dpkg-source`, `getfacl`, `setfacl`, `homectl` or `Archive/Tar.pm`; the only compiled locale is `C.utf8`; `LANG=C.UTF-8`; user `10001:10001`; command `python -m cloud_assessment_lab`; libacl is linked only by base tools (`cp`, `mv`, `install`, `sed`, `tar`, `useradd`, `usermod`) and libsqlite3 only by `liblastlog2` and Python's `_sqlite3`; no installed Python package mentions SQLite or calls `setlocale`. Importing all 40 modules of the lab application and the engine loaded neither `sqlite3` nor libsqlite3 nor libacl |
+| The summary step's shell | yes | the step's script run with the two reports above and with no report: a table and two warnings; a single "every finding is accepted" line; one warning that the pass did not finish. Exit 0 every time |
+| The action reads a single `.yaml` ignore file as YAML | yes, read | `entrypoint.sh` of `aquasecurity/trivy-action` at the pinned commit `ed142fd0`: one `.yaml` file is passed to Trivy as it is (`TRIVY_IGNOREFILE`); Trivy's default ignore file is `.trivyignore`, so the gate, which names none, does not read `.trivyignore.yaml` |
+| The two passes in GitHub Actions | **no** | no Docker daemon here. The `publish-images.yml` dry run on the merge commit is the check: it should show the gate passing and the register summary saying every finding with no fix is accepted |
+| `make e2e` | **no** | the change touches neither the pane nor the API |
+
 ## Run 2026-12-17 (one stale statement about the license corrected; then the pane's start screen fixed and a picture added)
 
 Under "Limitations recorded" this file still said the MIT license was `[REVIEW REQUIRED]` because the upstream decision

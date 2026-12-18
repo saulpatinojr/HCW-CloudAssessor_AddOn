@@ -162,8 +162,8 @@ jobs:
           have="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' addon:ci)"
           [ "$have" = "MIT" ] || { echo "::error file=infrastructure/docker/Dockerfile::org.opencontainers.image.licenses is '${have}' in the built image; it must be MIT (the SPDX id of LICENSE)"; exit 1; }
           echo "image licence label: ${have}"
-      # Three HIGH findings in the Debian 13 base will never get a Debian fix (no-dsa), so the scan in
-      # publish-images.yml, which reports fixed findings only, never shows them. Each is out of reach only while its
+      # Three HIGH findings in the Debian 13 base will never get a Debian fix (no-dsa). publish-images.yml's gate skips
+      # them (fixed findings only), and they are accepted in .trivyignore.yaml. Each is out of reach only while its
       # precondition is missing from the image; this step stops the build the day one appears. The same three run in
       # publish-images.yml (tests/security/test_image_unfixable_findings_guard.py holds both files to them).
       - name: The image lacks what three unfixable base-image findings need (no sqlite3, no dpkg-source, no CP1255 locale)

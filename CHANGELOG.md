@@ -6,6 +6,21 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Security
 
+- **The image scan now has an accepted-risk register, so findings with no fix are seen and decided.** The scan in
+  `publish-images.yml` (the release and its dry run) only ever failed on HIGH or CRITICAL findings that have a fix
+  ("fixed only"), so findings with no fix yet were never shown to anyone. That check, the gate, is unchanged and still
+  stops the run. A second pass of the same pinned Trivy now runs right after it, includes findings with no fix, and
+  lists every one that the new file `.trivyignore.yaml` does not accept, as a warning and a table in the run summary.
+  It never stops the run; it asks for a decision. Each entry in `.trivyignore.yaml` (the "register") names the
+  vulnerability, gives a reason a stranger can check, names the owner who answers for it, and has an expiry date at
+  most 180 days ahead, after which the finding shows again. The gate never reads the file, so an entry can never hide
+  a finding that has a fix. The file starts with the 14 HIGH findings with no fix in the published image v0.1.6 (all
+  in the Debian 13 base: ncurses, systemd, acl, util-linux, perl-base, SQLite, dpkg and glibc), each with a reason
+  checked on that image, all expiring on 2027-01-23. `tests/security/test_image_accepted_risk.py` fails on every pull
+  request when an entry is incomplete, past its date, too far ahead or listed twice, or when the gate or the register
+  pass is weakened or moved. `.trivyignore.yaml` is listed in `repository.manifest.json`, and the threat model
+  (`docs/security/threat-model.md`) says what the scan now does. The image itself does not change, and this entry does
+  not change the version.
 - **The build now stops if the image ever gains what three unfixable base-image findings need.** The base image
   (Debian 13) carries three HIGH findings that Debian has said it will never fix in Debian 13 (`no-dsa`):
   CVE-2026-119586 in `libsqlite3-0` (the flaw is in the `sqlite3` command-line program), CVE-2026-91094 in `dpkg` (the

@@ -5,7 +5,8 @@
   "archiveLayout": "repository files at archive root (no nested parent directory)",
   "requiredFiles": [
     "README.md", "CLAUDE.md", "AGENTS.md", "SECURITY.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "LICENSE", "NOTICE", "CHANGELOG.md", "VALIDATION.md",
-    "pyproject.toml", "uv.lock", ".python-version", "ruff.toml", "Makefile", ".env.example", ".gitignore", ".dockerignore", "docker-compose.yml",
+    "pyproject.toml", "uv.lock", ".python-version", "ruff.toml", "Makefile", ".env.example", ".gitignore", ".dockerignore", ".trivyignore.yaml",
+    "docker-compose.yml",
     "src/cloud_assessment_lab/app.py", "src/cloud_assessment_lab/edition.py", "src/cloud_assessment_lab/__main__.py",
     "web/index.html", "web/app.js", "web/styles.css", "web/theme.css",
     "samples/sample-resource-graph.json", "samples/sample-resource-graph.csv", "samples/sample-all-resources-export.csv",
