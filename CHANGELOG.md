@@ -6,6 +6,30 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Security
 
+- **The image scan now uses a Trivy version chosen here, 0.76.1, instead of whatever the scan action ships with.**
+  Trivy is the scanner `publish-images.yml` runs on the image before a release. The scan action
+  (`aquasecurity/trivy-action` v0.36.0) installs Trivy v0.70.0 unless told otherwise, and Trivy releases before 0.72.0 have a
+  path-traversal flaw in their plugin handling (GHSA-69fq-xp46-6x23). The gate step now sets `version: v0.76.1`, the
+  same release `HCW-CloudCrawler_App` scans with; the action hands it to `aquasecurity/setup-trivy`, which downloads
+  that release and checks it against the release's sha256 checksums. The register pass right after it skips setup and
+  runs the same binary. `tests/security/test_image_accepted_risk.py` now fails when the pin is removed, is not one exact
+  release, is older than 0.72.0, is written twice, or when the gate skips setup or the register pass sets a version of
+  its own.
+- **A weekly reminder now opens an issue before an accepted-risk entry runs out.** Every entry in `.trivyignore.yaml`
+  has an expiry date; on that date the finding shows again in the scan and the register test fails on every pull
+  request. The new workflow `.github/workflows/register-expiry.yml` runs every Monday at 03:41 UTC (and by hand), looks
+  14 days ahead, and when an entry is due (or already past its date) opens one issue labelled `image-scan-register`
+  that lists the entries and says what to do. It never opens a second issue while one is open, and a register it
+  cannot read, with no entries or with an entry missing its date or id, fails the run so the daily session sees it.
+  An entry passes only with a `YYYY-MM-DD` date and a `CVE-` or `GHSA-` id, so nothing else from the file reaches
+  the issue, and the issue says to close it in the pull request that removes the entries or moves their dates. It
+  uses only the built-in `GITHUB_TOKEN` (read the repository, write issues); no new secret. GitHub turns off a public
+  repository's scheduled workflows after 60 days with no activity, so the register test failing on pull requests stays
+  the second safety net. `tests/security/test_register_expiry_workflow.py` holds its triggers, permissions, runner,
+  pins and script, and runs the script against the real register and made-up ones with the real `yq` (mikefarah's)
+  and stand-ins for `gh` and `date`; it also shows that `.expired_at + " " + .id` fails there, because `yq` reads the
+  unquoted date as a timestamp. Both new files are listed in
+  `repository.manifest.json`, and the register's header mentions the reminder.
 - **The image scan now has an accepted-risk register, so findings with no fix are seen and decided.** The scan in
   `publish-images.yml` (the release and its dry run) only ever failed on HIGH or CRITICAL findings that have a fix
   ("fixed only"), so findings with no fix yet were never shown to anyone. That check, the gate, is unchanged and still

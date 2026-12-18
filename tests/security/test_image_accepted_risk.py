@@ -11,9 +11,10 @@ The image scan in publish-images.yml runs Trivy twice on the image it is about t
 
 `.trivyignore.yaml` must give every entry an id, a reason a stranger can check, an owner and an expiry date at most 180
 days ahead, and must not hold an entry past its expiry: a stale decision turns this test red on every pull request
-until someone re-reads the entry. The format follows the register HCW-CloudCrawler_App keeps for its own image. These
-are static checks of the files, plus the summary step's own shell run against made-up reports; how Trivy and GitHub
-behave is recorded in VALIDATION.md."""
+until someone re-reads the entry. The gate also pins the Trivy release the action installs, at 0.72.0 or later
+(GHSA-69fq-xp46-6x23), and the register pass runs that same binary. The format follows the register
+HCW-CloudCrawler_App keeps for its own image. These are static checks of the files, plus the summary step's own shell
+run against made-up reports; how Trivy and GitHub behave is recorded in VALIDATION.md."""
 
 from __future__ import annotations
 
@@ -39,6 +40,11 @@ OPTIONAL = ("paths", "purls")
 OWNER_NAME = "saulpatinojr"
 VULN_ID = re.compile(r"^(CVE-\d{4}-\d{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}|DSA-\d+-\d+|DLA-\d+-\d+)$")
 TRIVY_ACTION = re.compile(r"(?m)^\s*uses:\s*aquasecurity/trivy-action@([0-9a-f]{40})\s+# v\S+\s*$")
+# The gate pins the Trivy release the action installs (the action's `version` input; v0.36.0 of the action would install
+# Trivy v0.70.0). 0.72.0 is the first release with the fix for the plugin path-traversal flaw GHSA-69fq-xp46-6x23.
+TRIVY_FLOOR = (0, 72, 0)
+VERSION_INPUT = re.compile(r"(?<![\w-])version:\s*([^,}\s]+)")
+EXACT_RELEASE = re.compile(r"""["']?v(\d+)\.(\d+)\.(\d+)["']?""")
 
 
 def parse_register(text: str) -> list[dict[str, str]]:
@@ -283,9 +289,18 @@ def workflow_problems(text: str) -> list[str]:
     for needle in ('exit-code: "1"', 'severity: "HIGH,CRITICAL"', "ignore-unfixed: true"):
         if needle not in gate:
             found.append(f"the gate lost {needle}")
-    for forbidden in ("trivyignores", "ignorefile", "TRIVY_IGNOREFILE", "continue-on-error", "if:"):
+    for forbidden in ("trivyignores", "ignorefile", "TRIVY_IGNOREFILE", "continue-on-error", "if:", "skip-setup-trivy"):
         if forbidden in gate:
             found.append(f"the gate must not have {forbidden}")
+    versions = VERSION_INPUT.findall(gate)
+    if len(versions) != 1:
+        found.append("the gate must pin the Trivy version once (version: vX.Y.Z), not leave it to the action's default")
+    else:
+        release = EXACT_RELEASE.fullmatch(versions[0])
+        if not release:
+            found.append(f"the gate's Trivy version must be one exact release (vX.Y.Z), not {versions[0]!r}")
+        elif tuple(int(part) for part in release.groups()) < TRIVY_FLOOR:
+            found.append(f"the gate's Trivy {versions[0]} is older than 0.72.0 (GHSA-69fq-xp46-6x23)")
     if not gate_index < register_index < summary_index:
         found.append("the register pass and its summary must come after the gate, in that order")
     if not TRIVY_ACTION.search(register):
@@ -304,6 +319,8 @@ def workflow_problems(text: str) -> list[str]:
     ):
         if needle not in register:
             found.append(f"the register pass lost {needle}")
+    if VERSION_INPUT.search(register):
+        found.append("the register pass must not set a Trivy version: it skips setup and runs the gate's pinned Trivy")
     if "ignore-unfixed: true" in register:
         found.append("the register pass must see the findings with no fix")
     if _condition(register) is not None:
@@ -328,7 +345,7 @@ def test_the_gate_and_the_register_pass_hold() -> None:
     ("old", "new"),
     [
         ('exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true', 'exit-code: "0", severity: "HIGH"'),
-        ("ignore-unfixed: true }", "ignore-unfixed: true, trivyignores: .trivyignore.yaml }"),
+        ("version: v0.76.1 }", "version: v0.76.1, trivyignores: .trivyignore.yaml }"),
         ("trivyignores: .trivyignore.yaml", "trivyignores: .other.yaml"),
         ('exit-code: "0"', 'exit-code: "1"'),
         ("ignore-unfixed: false", "ignore-unfixed: true"),
@@ -346,14 +363,29 @@ def test_the_gate_and_the_register_pass_hold() -> None:
         ("\nenv:\n", "\nenv:\n  TRIVY_IGNOREFILE: .trivyignore.yaml\n"),
         ("      attestations: write\n", "      attestations: write\n    env: { TRIVY_SEVERITY: CRITICAL }\n"),
         ('cache: "false"\n', 'cache: "false"\n          cache-dir: /tmp/trivy\n'),
-        ("ignore-unfixed: true }", 'ignore-unfixed: true, cache-dir: "/tmp/trivy" }'),
+        ("version: v0.76.1 }", 'version: v0.76.1, cache-dir: "/tmp/trivy" }'),
         ("      - name: Scan before", "      - continue-on-error: true\n        name: Scan before"),
+        (", version: v0.76.1 }", " }"),
+        ("version: v0.76.1", "version: v0.71.9"),
+        ("version: v0.76.1", "version: v0.70.0"),
+        ("version: v0.76.1", "version: latest"),
+        ("version: v0.76.1", "version: v0.76"),
+        ("version: v0.76.1 }", "version: v0.76.1, version: v0.70.0 }"),
+        ("ignore-unfixed: true, version", "ignore-unfixed: true, skip-setup-trivy: true, version"),
+        ("skip-setup-trivy: true\n", "skip-setup-trivy: true\n          version: v0.70.0\n"),
     ],
 )
 def test_a_weakened_workflow_is_noticed(old: str, new: str) -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert old in text
     assert workflow_problems(text.replace(old, new, 1)), f"replacing {old!r} with {new!r} was not noticed"
+
+
+@pytest.mark.parametrize("pin", ["v0.72.0", '"v0.76.1"', "'v0.80.2'", "v1.0.0"])
+def test_a_trivy_pin_at_or_above_the_floor_is_accepted(pin: str) -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "version: v0.76.1 }" in text
+    assert workflow_problems(text.replace("version: v0.76.1 }", f"version: {pin} }}", 1)) == []
 
 
 def test_a_register_pass_moved_before_the_gate_is_noticed() -> None:

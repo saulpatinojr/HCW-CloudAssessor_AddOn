@@ -87,18 +87,24 @@ jobs:
           done
           docker logs "$cid" | head -20; docker rm -f "$cid" >/dev/null
           test "${ok:-0}" = 1
+      # The Trivy version is pinned here, not left to the action's default (v0.36.0 of the action installs Trivy
+      # v0.70.0). The action passes `version` to aquasecurity/setup-trivy, which downloads that release's tarball and
+      # checks it against the release's sha256 checksums file. 0.72.0 or later is required: it fixes the plugin
+      # path-traversal flaw GHSA-69fq-xp46-6x23. v0.76.1 is the version HCW-CloudCrawler_App's scripts/scan-image.sh
+      # scans with. The register pass below sets skip-setup-trivy and runs this same binary.
+      # tests/security/test_image_accepted_risk.py fails if the pin goes or drops below 0.72.0.
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
+        with: { image-ref: "${{ env.IMAGE }}:scan", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true, version: v0.76.1 }
       # The accepted-risk register. The gate above shows fixable findings only, so a HIGH or CRITICAL finding that has
       # no fix yet never appears there. This second pass of the same Trivy lists every such finding that the register,
       # .trivyignore.yaml, does not accept (an entry gives the reason, the owner and an expiry date). It does not fail
       # the run (exit-code 0, and continue-on-error), and a broken pass shows a warning from the next step instead. The
       # gate never reads the register, so an entry can never hide a finding that has a fix. skip-setup-trivy reuses the
-      # Trivy the gate installed. cache "false", TRIVY_SKIP_DB_UPDATE and TRIVY_SKIP_JAVA_DB_UPDATE keep the databases
-      # the gate downloaded: both passes use Trivy's default cache directory, and the action's cache restore would
-      # otherwise put an older copy back. tests/security/test_image_accepted_risk.py holds the register's rules and the
-      # order and settings of these steps.
+      # Trivy the gate installed, at the version pinned there (this pass sets none of its own). cache "false",
+      # TRIVY_SKIP_DB_UPDATE and TRIVY_SKIP_JAVA_DB_UPDATE keep the databases the gate downloaded: both passes use
+      # Trivy's default cache directory, and the action's cache restore would otherwise put an older copy back.
+      # tests/security/test_image_accepted_risk.py holds the register's rules and the order and settings of these steps.
       - name: Register pass (HIGH/CRITICAL with no fix that .trivyignore.yaml does not accept; reports, does not fail the run)
         id: register
         continue-on-error: true
