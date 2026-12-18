@@ -4,6 +4,19 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Security
+
+- **The build now stops if the image ever gains what three unfixable base-image findings need.** The base image
+  (Debian 13) carries three HIGH findings that Debian has said it will never fix in Debian 13 (`no-dsa`):
+  CVE-2026-119586 in `libsqlite3-0` (the flaw is in the `sqlite3` command-line program), CVE-2026-91094 in `dpkg` (the
+  flaw is in `dpkg-source`, part of `dpkg-dev`) and CVE-2026-146838 in glibc (it needs a Yiddish `yi_US` locale, or
+  another CP1255 or CP1258 one, to be in use). The image scan in `publish-images.yml` reports only findings that have
+  a fix ("fixed only"), so these three never show there. Today none of them can be reached, because the image has no
+  `sqlite3` program, no `dpkg-source` and no such locale. The `image` job of `ci.yml` (every pull request) and the
+  edition boundary step of `publish-images.yml` (the dry run and the release) now check all three and fail if one
+  appears, and `tests/security/test_image_unfixable_findings_guard.py` fails if a check is removed from either
+  file. The image itself does not change, and this entry does not change the version.
+
 ### Fixed
 
 - **`VALIDATION.md` no longer calls the license undecided.** Under "Limitations recorded" it said the MIT license was
