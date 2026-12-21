@@ -27,13 +27,13 @@ the HCW documentation site: https://docs.hybridcloudworks.com/addons/cloud-asses
 
 The website's row is the authority. This is a copy of it as of 2026-10-24 (website commit b0cf0055, #1359, the last change to that file). An earlier copy, written
 before the row shipped, was kept here and drifted: the site's summary, pane path, technology, status and
-capabilities all ended up different from it. When this block and the website disagree, the website is right.
+capabilities all ended up different from it. When this block and the website disagree, the website is right. The `docsUrl` line and, for the Cloud Assessor, the summary were brought in step on 2026-12-21 (website pull request [2261](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2261)), when the link moved from this repository's README to the documentation site.
 
 ```js
 {
   id: 'cloud-assessment',
   title: 'Cloud assessment',
-  summary: 'Upload an export of your Azure resources and get a scored assessment against a catalogue of reliability, security, cost and operations criteria. Nothing you upload is kept beyond two hours.',
+  summary: 'Upload an export of your Azure resources and get a scored assessment against a catalogue of FinOps, cost optimisation and Zero Trust criteria. Nothing you upload is kept beyond two hours.',
   origin: 'https://cloud-assessment.lab.hybridcloudworks.com',
   panePath: '/',
   healthPath: '/api/health',
@@ -41,7 +41,7 @@ capabilities all ended up different from it. When this block and the website dis
   technology: ['well-architected', 'resource-graph'],
   status: 'available',
   capabilities: ['downloads', 'clipboard-write'],
-  docsUrl: 'https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn#readme',
+  docsUrl: 'https://docs.hybridcloudworks.com/addons/cloud-assessor/',
   articleSlugs: []
 }
 ```

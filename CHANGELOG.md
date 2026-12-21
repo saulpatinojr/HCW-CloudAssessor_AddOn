@@ -6,6 +6,8 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **`INTEGRATION.md`'s copy of the website catalogue row now links the documentation site.** Its `docsUrl` was this repository's README; it is now https://docs.hybridcloudworks.com/addons/cloud-assessor/, matching the website's row after website pull request [2261](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2261). The Cloud Assessor summary in it also changes from "reliability, security, cost and operations criteria" to "FinOps, cost optimisation and Zero Trust criteria", what this edition's catalogue actually holds. No behaviour changes.
+
 - **`README.md` is rewritten as a visual front page, with a banner at `.github/assets/banner.svg`** (the Cloud Assessor
   green with a "Lab edition" pill; the screenshot in `.github/assets/` is reused). It now says why a lab edition exists
   and how it differs from the full App, what it runs (the App's released engine wheel, pinned on the `# CORE_REF`
