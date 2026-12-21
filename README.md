@@ -1,70 +1,118 @@
-# Hybrid Cloud Works Cloud Assessment
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="Cloud Assessor lab edition banner: the product name with a 'Lab edition' pill, the lines 'Upload a Resource Graph export, get a scored assessment' and 'No cloud connectivity by design. Expires after two hours', the Hybrid Cloud Works wordmark, and a small network of resources linked to a three-bar scorecard, on a dark grid." width="100%">
+</p>
 
-**The lab edition of the Cloud Assessor: assess an Azure Resource Graph export against paraphrased FinOps, Well-Architected cost and Zero Trust criteria, in memory, with no cloud connectivity by design.**
+<p align="center">
+  <a href="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/ci.yml"><img alt="ci workflow status" src="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/security.yml"><img alt="security workflow status" src="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/security.yml/badge.svg"></a>
+  <a href="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/publish-images.yml"><img alt="publish-images workflow status" src="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/publish-images.yml/badge.svg"></a>
+  <a href="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/core-update.yml"><img alt="core-update workflow status" src="https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/core-update.yml/badge.svg"></a>
+  <a href=".python-version"><img alt="Python 3.15.2 or later" src="https://img.shields.io/badge/python-3.15.2%2B-3776AB?logo=python&logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="lab edition, not production" src="https://img.shields.io/badge/lab%20edition-not%20production-F59E0B">
+</p>
 
-[![ci](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/ci.yml/badge.svg)](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/ci.yml)
-[![security](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/security.yml/badge.svg)](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/security.yml)
-[![publish-images](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/publish-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/publish-images.yml)
-[![core-update](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/core-update.yml/badge.svg)](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/core-update.yml)
-[![python](https://img.shields.io/badge/python-3.15.2%2B-3776AB?logo=python&logoColor=white)](.python-version)
-[![image](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--ca--lab--addon-2496ED?logo=docker&logoColor=white)](https://docs.hybridcloudworks.com/addons/cloud-assessor/lab-host/)
-[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+The full Cloud Assessor reads a client's Azure scope under a managed identity, which is right for an engagement and too
+much to ask of someone who only wants to see what it finds. I built this lab edition so an architect can drop in a
+Resource Graph export and read a scored result a minute later, with nothing to install and nothing that can reach Azure.
 
-Upload the JSON that `az graph query` prints, or the CSV that Resource Graph Explorer downloads, and get a scorecard per
-framework and pillar, a findings table with evidence, and a report bundle. The lab **never connects to a cloud, never
-asks for credentials and keeps nothing**: an upload is processed in memory, returned only to the browser session that
-holds its owner token, and expires after two hours or when deleted. Every scorecard states its coverage, because an
-export cannot show spend, budgets, role assignments, diagnostic settings, policy state, Defender plans or traffic, and the
-report says so in data (`unknown`), not only in prose. It is not an audit.
+**Cloud Assessor, lab edition.** Upload an Azure Resource Graph export and get a scorecard per framework and pillar, a
+findings table with the evidence, and a report bundle, scored against 25 paraphrased FinOps, Well-Architected cost and
+Zero Trust criteria. There is no account, nothing to install in Azure, and **no cloud connectivity by design**: the
+upload is processed in memory, returned only to the browser session that holds its owner token, and expires after two
+hours or when you delete it. It is not an audit.
 
-**Where to try it.** The pane is on the website at [hybridcloudworks.com/tools/cloud-assessment](https://hybridcloudworks.com/tools/cloud-assessment);
-you can also run it on your own machine with the Quick start below and open `http://127.0.0.1:8080`. Either way there is
-no account and nothing to install in Azure: you export, you upload, you read.
+**Try it** on the website at [hybridcloudworks.com/tools/cloud-assessment](https://hybridcloudworks.com/tools/cloud-assessment)
+(the pane has a built-in sample export), or run it on your own machine with the [quick start](#run-it-locally).
+
+## Why a lab edition
+
+The full product, [HCW-CloudAssessor_App](https://github.com/saulpatinojr/HCW-CloudAssessor_App), is an appliance that
+runs in a client's subscription and reads it live under a managed identity. That is the right shape for an engagement
+and the wrong shape for "let me see what this does". The lab edition runs the **same engine** on an export you make
+yourself (the JSON that `az graph query` prints, or the CSV that Resource Graph Explorer downloads), so you can judge the
+criteria and the report on a sample or on your own estate without granting anything to anyone.
+
+| | Lab edition (this repository) | Full App |
+|---|---|---|
+| Input | An uploaded Resource Graph export | Live Resource Graph and Cost Management reads |
+| Azure identity | None: it cannot construct a credential | User-assigned managed identity, Reader and Cost Management Reader |
+| What it keeps | Nothing beyond two hours, in memory only | An in-memory snapshot, refreshed on a timer |
+| Cost and spend criteria | `unknown`: an export carries no spend or budgets | Answered from Cost Management |
+| Where it runs | Framed by hybridcloudworks.com, or on your machine | In the client's subscription |
 
 ![The Cloud Assessment pane after a run on the built-in sample: a line saying 40 resources, 25 criteria and 95 findings (55 pass, 27 fail, 7 unknown, 6 not applicable); three scorecards, FinOps 69.1, Well-Architected cost 67.1 and Zero Trust 68.9, each with its coverage and its pillars; and the start of the findings table with its criterion, severity, resource, type, state and reason columns.](.github/assets/cloud-assessment-sample-result.png)
 
 *What a run looks like.* The picture shows the built-in fictional sample ("Use the sample export" in the pane), not a
 real estate: every resource is named `hcw-sample-*` and the sample's one subscription is the placeholder
-`00000000-0000-0000-0000-000000000001`. What you get back is described in
-[Output bundle](https://docs.hybridcloudworks.com/addons/cloud-assessor/output-bundle/) (the files in the report bundle) and
-[User guide](https://docs.hybridcloudworks.com/addons/cloud-assessor/user-guide/) (how to make the export, what the pane does, and what an export
-cannot show).
+`00000000-0000-0000-0000-000000000001`.
 
-> **Status:** lab edition, not production. Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). Every criterion's
-> reference link is marked `[VERIFY]` until the owner confirms it; the attribution wording awaits owner review
-> (`[REVIEW REQUIRED]`, R-005).
+## What it runs
 
-## How the pieces relate
+The engine is not written here. It is the App's released wheel, `cloud-assessor-core`, pinned by URL on the
+`# CORE_REF` line of [`pyproject.toml`](pyproject.toml) (today `v0.3.2`) and by sha256 in [`uv.lock`](uv.lock).
+[`core-update.yml`](.github/workflows/core-update.yml) checks for a new release every six hours, tests it against this
+edition's suites and opens the adoption pull request. Engine and catalog changes go upstream first; what reached this
+edition, and what is still behind, is logged in [`UPSTREAM.md`](UPSTREAM.md).
+
+Scoring is the engine's: severity weights critical 4, high 3, medium 2, low 1, and **unknown lowers coverage, never
+score**. Every scorecard states its coverage, because an export cannot show everything (see
+[what the export cannot show](#what-the-export-cannot-show)).
+
+## Limits
+
+| Upload | Rows per upload | Kept for | Stored at once | Uploads per client | Running at once |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **5 MB** | **5,000** | **120 minutes** | **200** | **10 per 10 minutes** | **2** |
+
+A larger upload answers `413 too_large`; past the concurrency cap the API answers `503 overloaded` with
+`Retry-After: 2`. When the store is full the oldest assessment is evicted first. The numbers come from
+[`src/cloud_assessment_lab/config.py`](src/cloud_assessment_lab/config.py), and `/api/health` reports the upload, row
+and expiry limits in force.
+
+## The boundary
+
+The lab edition is technically unable to construct an Azure credential, and it fails closed if anything suggests it
+could:
+
+- No cloud SDK ships in it, and an import guard refuses `azure`, `msal` and `boto3` even if one were installed later.
+- It refuses to start when `IDENTITY_ENDPOINT`, `MSI_ENDPOINT`, `AZURE_CLIENT_SECRET`, `AZURE_FEDERATED_TOKEN_FILE`,
+  `AZURE_CLIENT_ID` or `AZURE_TENANT_ID` is set ([`edition.py`](src/cloud_assessment_lab/edition.py)).
+- [`tests/security/test_edition_boundary.py`](tests/security/test_edition_boundary.py) fails the build if any of that
+  weakens, and [`publish-images.yml`](.github/workflows/publish-images.yml) proves `import azure` and `import msal` fail
+  inside the built image before it is pushed.
+- Uploads need human verification and answer `503` until it is configured; the one override is for local runs only.
+- Owner tokens are stored hashed and compared in constant time; another session's id answers `404`. CORS allows exact
+  origins only, and logs carry counts and codes, never content.
+- Every report bundle carries a `NOT-AN-AUDIT.md`.
+
+## How it flows
 
 ```mermaid
 flowchart LR
-  App["HCW-CloudAssessor_App<br/>upstream: holds the engine and the appliance edition on Azure"]
+  Export["Your Resource Graph export<br/>JSON or CSV"] -- "upload, after human verification" --> Lab
   subgraph AddOn["HCW-CloudAssessor_AddOn (this repository)"]
-    Lab["src/cloud_assessment_lab<br/>lab edition: FastAPI, upload-only, in-memory"]
-    Pane["web/<br/>vanilla pane, HCW theme tokens"]
-    Lab --> Pane
+    Lab["Lab API<br/>in memory, owner token"]
+    Engine["cloud-assessor-core wheel<br/>from HCW-CloudAssessor_App"]
+    Lab --> Engine
   end
-  Image["docker.io/hybridcloudworks/img-ca-lab-addon<br/>scanned, by digest"]
-  Host["lab host<br/>cloud-assessment.lab.hybridcloudworks.com (port 18083, loopback)"]
-  Site["hybridcloudworks.com<br/>/tools/cloud-assessment (sandboxed pane)"]
-  Lab -- "publish-images.yml on v* tags" --> Image
-  Image -- "website repo: addons Ansible role, digest in group_vars" --> Host
-  Host -- "frame + status proxy" --> Site
-  App -- "engine wheel (model · ingestion · catalog · evaluators · score · reports), pinned by URL and sha256" --> Lab
-  App -. "every release: core-update PR (compatible / needs-adaptation)" .-> AddOn
+  Engine --> Result["Scorecards, findings,<br/>report bundle"]
+  Result -- "this browser session only" --> Pane["Pane on<br/>/tools/cloud-assessment"]
+  Result -. "expires after two hours" .-> Gone(("deleted"))
 ```
 
-The engine was seeded **here** so the lab could ship first, and the App has since adopted it unchanged
-([decision record 0001](https://docs.hybridcloudworks.com/addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed/)).
-The App now owns and releases the engine. This repository installs the release wheel, pinned by URL on the
-`# CORE_REF` line of `pyproject.toml` and by sha256 in `uv.lock`; the seed copy was deleted when the first wheel was
-adopted ([pull request 69](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/69)).
-`.github/workflows/core-update.yml` (every six hours) brings each later release as a pull request tested against this
-edition's suites.
-What is behind, and the steps to adopt: [`UPSTREAM.md`](UPSTREAM.md). Nothing here can reach Azure: `tests/security/test_edition_boundary.py` fails the build
-if anything could, and `publish-images.yml` proves `import azure` fails inside the built image.
+## How the website frames it
 
-## Connecting the website
+The site shows the pane in a sandboxed frame at `/tools/cloud-assessment`; nothing from this repository is installed
+into the site's bundle. The pane is served from `https://cloud-assessment.lab.hybridcloudworks.com`, and the site's
+status proxy reads `/api/health` (a flat object with `id` and `version` at the top level) before it mounts the frame.
+The pane reports its state to the site by posting `{type: 'hcw-addon', id: 'cloud-assessment', state}`, where `state`
+is `loading`, `ready`, `working` or `unavailable`, and it posts only to the origins listed in `/api/health.siteOrigins`.
+The image is `docker.io/hybridcloudworks/img-ca-lab-addon`, published on `v*` tags and pinned by digest in the website's
+lab-host configuration; the digest is the only coupling.
+
+<details>
+<summary><strong>Where each part of the integration is defined</strong></summary>
 
 | Concern | Where it is defined |
 |---|---|
@@ -78,9 +126,13 @@ Only public configuration crosses the boundary: the origin and the verification 
 *secret* lives in the lab host's vault (`vault_addon_cloud_assessment_turnstile_secret`), never in the site, Git or
 Terraform state.
 
-## Quick start
+</details>
 
-Requires Python 3.15.2 or a later 3.15 release and [`uv`](https://docs.astral.sh/uv/) 0.13.7 or newer.
+## Run it locally
+
+You need Python 3.15.2 or a later 3.15 release and [`uv`](https://docs.astral.sh/uv/) 0.13.7 or newer.
+
+bash:
 
 ```bash
 uv python pin --no-project 3.15 && uv sync --all-packages
@@ -100,11 +152,38 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/assessments -ContentType application/json -InFile samples/sample-resource-graph.json
 ```
 
-`CA_ALLOW_NO_TURNSTILE=1` is for local development and e2e only: without it and without `TURNSTILE_SECRET`, uploads
-answer `503 turnstile_not_configured` (fail closed). Browser suite: `make e2e` (Playwright chromium). Container:
-`docker compose up` (hardened, loopback-only).
+> [!NOTE]
+> `CA_ALLOW_NO_TURNSTILE=1` is for local development and the browser tests only. Without it, and without a
+> verification secret, uploads answer `503 turnstile_not_configured`: that is the fail-closed design, not a bug.
 
-## Repository map
+The other entry points: `make lint` (ruff, catalog, docs governance, release guard), `make e2e` (the Playwright browser
+suite) and `docker compose up` (the hardened container, published on `127.0.0.1:8080` only).
+
+## What the export cannot show
+
+Spend and forecasts; budgets and cost alerts (not in the `resources` table); role assignments and Entra posture
+(`authorizationresources`); diagnostic settings; policy compliance; subscription-level Defender plans; network flow and
+private DNS resolution. Each maps to a criterion that answers `unknown` with that reason, and to the "Unknown by design"
+panel in the pane and `report.md`.
+
+## Documentation
+
+| Page | What it covers |
+|---|---|
+| [Cloud Assessor lab edition](https://docs.hybridcloudworks.com/addons/cloud-assessor/) | The lab edition's section on the documentation site |
+| [User guide](https://docs.hybridcloudworks.com/addons/cloud-assessor/user-guide/) | How to make the export, what the pane does, what an export cannot show |
+| [Output bundle](https://docs.hybridcloudworks.com/addons/cloud-assessor/output-bundle/) | The files in the report bundle |
+| [Criteria catalog](https://docs.hybridcloudworks.com/addons/cloud-assessor/criteria-catalog/) | All 25 criteria, generated from the installed engine |
+| [Threat model](https://docs.hybridcloudworks.com/addons/cloud-assessor/threat-model/) | In-memory data, owner tokens, limits, fail-closed verification, the edition boundary |
+| [Lab-host deployment](https://docs.hybridcloudworks.com/addons/cloud-assessor/lab-host/) | How the website's lab host runs the image |
+| [Operations runbook](https://docs.hybridcloudworks.com/addons/cloud-assessor/operations-runbook/) | Day-to-day operation and releasing a version |
+| [Cloud Assessor App](https://docs.hybridcloudworks.com/apps/cloud-assessor/) | The full product this edition is cut from |
+
+> **Status:** lab edition, not production. Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). Every
+> criterion's reference link is marked `[VERIFY]` until the owner confirms it.
+
+<details>
+<summary><strong>Repository map</strong></summary>
 
 | Path | What |
 |---|---|
@@ -118,7 +197,10 @@ answer `503 turnstile_not_configured` (fail closed). Browser suite: `make e2e` (
 | [`infrastructure/`](infrastructure/README.md) | Dockerfile (two stages, hash-pinned, uid 10001, `HEALTHCHECK`), `versions.env` |
 | `scripts/` | `check-catalog.py` (schema drift, link hosts, the criteria catalog page), `check-docs-governance.py` (where Markdown may live, and its relative links), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `package-repository.{sh,ps1}` |
 
-## Releases and artifacts
+</details>
+
+<details>
+<summary><strong>Releases and artifacts</strong></summary>
 
 A `v*` tag builds the image, proves the edition boundary inside it, scans it (Trivy, HIGH/CRITICAL, fixed only), pushes
 `docker.io/hybridcloudworks/img-ca-lab-addon:v<version>` with provenance and SBOM, attests it, and prints the
@@ -152,12 +234,7 @@ Release `0.1.6` is another rebuild with no change to the lab application: the im
 ([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). It is
 published by the tag `v0.1.6`, which is the owner's call and is not made by the pull request that prepares it.
 
-## What the export cannot show
-
-Spend and forecasts; budgets and cost alerts (not in the `resources` table); role assignments and Entra posture
-(`authorizationresources`); diagnostic settings; policy compliance; subscription-level Defender plans; network flow and
-private DNS resolution. Each maps to a criterion that answers `unknown` with that reason, and to the "Unknown by design"
-panel in the pane and `report.md`.
+</details>
 
 ## Contributing, security, license
 
