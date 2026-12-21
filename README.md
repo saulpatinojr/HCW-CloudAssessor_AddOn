@@ -7,7 +7,7 @@
 [![publish-images](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/publish-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/publish-images.yml)
 [![core-update](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/core-update.yml/badge.svg)](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/workflows/core-update.yml)
 [![python](https://img.shields.io/badge/python-3.15.2%2B-3776AB?logo=python&logoColor=white)](.python-version)
-[![image](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--ca--lab--addon-2496ED?logo=docker&logoColor=white)](docs/deployment/lab-host.md)
+[![image](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--ca--lab--addon-2496ED?logo=docker&logoColor=white)](https://docs.hybridcloudworks.com/addons/cloud-assessor/lab-host/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Upload the JSON that `az graph query` prints, or the CSV that Resource Graph Explorer downloads, and get a scorecard per
@@ -21,13 +21,13 @@ report says so in data (`unknown`), not only in prose. It is not an audit.
 you can also run it on your own machine with the Quick start below and open `http://127.0.0.1:8080`. Either way there is
 no account and nothing to install in Azure: you export, you upload, you read.
 
-![The Cloud Assessment pane after a run on the built-in sample: a line saying 40 resources, 25 criteria and 95 findings (55 pass, 27 fail, 7 unknown, 6 not applicable); three scorecards, FinOps 69.1, Well-Architected cost 67.1 and Zero Trust 68.9, each with its coverage and its pillars; and the start of the findings table with its criterion, severity, resource, type, state and reason columns.](docs/assets/cloud-assessment-sample-result.png)
+![The Cloud Assessment pane after a run on the built-in sample: a line saying 40 resources, 25 criteria and 95 findings (55 pass, 27 fail, 7 unknown, 6 not applicable); three scorecards, FinOps 69.1, Well-Architected cost 67.1 and Zero Trust 68.9, each with its coverage and its pillars; and the start of the findings table with its criterion, severity, resource, type, state and reason columns.](.github/assets/cloud-assessment-sample-result.png)
 
 *What a run looks like.* The picture shows the built-in fictional sample ("Use the sample export" in the pane), not a
 real estate: every resource is named `hcw-sample-*` and the sample's one subscription is the placeholder
 `00000000-0000-0000-0000-000000000001`. What you get back is described in
-[`docs/demo/output-bundle.md`](docs/demo/output-bundle.md) (the files in the report bundle) and
-[`docs/demo/user-guide.md`](docs/demo/user-guide.md) (how to make the export, what the pane does, and what an export
+[Output bundle](https://docs.hybridcloudworks.com/addons/cloud-assessor/output-bundle/) (the files in the report bundle) and
+[User guide](https://docs.hybridcloudworks.com/addons/cloud-assessor/user-guide/) (how to make the export, what the pane does, and what an export
 cannot show).
 
 > **Status:** lab edition, not production. Limitations are recorded in [`VALIDATION.md`](VALIDATION.md). Every criterion's
@@ -55,24 +55,24 @@ flowchart LR
 ```
 
 The engine was seeded **here** so the lab could ship first, and the App has since adopted it unchanged
-([`docs/adr/ADR-0001-lab-edition-upload-only-and-python-engine-seed.md`](docs/adr/ADR-0001-lab-edition-upload-only-and-python-engine-seed.md)).
+([decision record 0001](https://docs.hybridcloudworks.com/addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed/)).
 The App now owns and releases the engine. This repository installs the release wheel, pinned by URL on the
 `# CORE_REF` line of `pyproject.toml` and by sha256 in `uv.lock`; the seed copy was deleted when the first wheel was
 adopted ([pull request 69](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/pull/69)).
 `.github/workflows/core-update.yml` (every six hours) brings each later release as a pull request tested against this
 edition's suites.
-What is behind, and the steps to adopt: [`docs/whats-new-upstream.md`](docs/whats-new-upstream.md). Nothing here can reach Azure: `tests/security/test_edition_boundary.py` fails the build
+What is behind, and the steps to adopt: [`UPSTREAM.md`](UPSTREAM.md). Nothing here can reach Azure: `tests/security/test_edition_boundary.py` fails the build
 if anything could, and `publish-images.yml` proves `import azure` fails inside the built image.
 
 ## Connecting the website
 
 | Concern | Where it is defined |
 |---|---|
-| The catalogue row (`id: cloud-assessment`), the `/tools/cloud-assessment` route, the status proxy projection, the pane protocol (`hcw-addon` messages, four states), the sandbox and the `downloads` capability request, the environment table, the copy rules | [`docs/website-integration/integration-guide.md`](docs/website-integration/integration-guide.md) |
-| The one site route, pre-render and route-inventory entry | [`docs/website-integration/routes.md`](docs/website-integration/routes.md) |
-| The API the pane calls (`/api/health`, `/api/config`, `/api/catalog`, `/api/sample.*`, `/api/assessments`, bundle and file downloads, delete) | [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
-| Hosting by the website's `addons` Ansible role: image by digest, env table, port 18083 on loopback, container hardening, the human-verification widget and vault key, Docker Hub publishing | [`docs/deployment/lab-host.md`](docs/deployment/lab-host.md) |
-| Threats and controls (in-memory data, owner tokens, limits, fail-closed verification, edition boundary) | [`docs/security/threat-model.md`](docs/security/threat-model.md) |
+| The catalogue row (`id: cloud-assessment`), the `/tools/cloud-assessment` route, the status proxy projection, the pane protocol (`hcw-addon` messages, four states), the sandbox and the `downloads` capability request, the environment table, the copy rules | [`INTEGRATION.md`](INTEGRATION.md) |
+| The one site route, pre-render and route-inventory entry | [Website integration](https://docs.hybridcloudworks.com/addons/cloud-assessor/website-integration/) (documentation site) |
+| The API the pane calls (`/api/health`, `/api/config`, `/api/catalog`, `/api/sample.*`, `/api/assessments`, bundle and file downloads, delete) | [`api/openapi.yaml`](api/openapi.yaml) |
+| Hosting by the website's `addons` Ansible role: image by digest, env table, port 18083 on loopback, container hardening, the human-verification widget and vault key, Docker Hub publishing | [Lab-host deployment](https://docs.hybridcloudworks.com/addons/cloud-assessor/lab-host/) (documentation site) |
+| Threats and controls (in-memory data, owner tokens, limits, fail-closed verification, edition boundary) | [Threat model](https://docs.hybridcloudworks.com/addons/cloud-assessor/threat-model/) (documentation site) |
 
 Only public configuration crosses the boundary: the origin and the verification *site key* are public; the verification
 *secret* lives in the lab host's vault (`vault_addon_cloud_assessment_turnstile_secret`), never in the site, Git or
@@ -112,20 +112,22 @@ answer `503 turnstile_not_configured` (fail closed). Browser suite: `make e2e` (
 | `web/` | The pane: `index.html`, `app.js`, `styles.css`, `theme.css` (HCW tokens copied with provenance) |
 | `samples/` | 40 fictional rows (subscription `00000000-0000-0000-0000-000000000001`, `hcw-sample-*`, `eastus2`) in three export shapes; results pinned in a test |
 | `tests/` | `unit`, `contract` (OpenAPI two-way), `security` (edition boundary, no secrets, content-free logs), `end_to_end` (manifest), `e2e` (Playwright, with a host page that applies the site's sandbox) |
-| [`docs/`](docs/README.md) | Website integration, API, lab-host deployment, appliance pointer, runbook, threat model, user guide, bundle, generated criteria catalog, ADRs |
+| `UPSTREAM.md` | The working log of what the App released and what reaches this edition; read it before changing behaviour |
+| `INTEGRATION.md` | The website integration guide (`guide-drift.yml` reads its catalogue row) |
+| `api/` | The API contract (`openapi.yaml`, checked two-way by `tests/contract`); the README's screenshot is in `.github/assets/` |
 | [`infrastructure/`](infrastructure/README.md) | Dockerfile (two stages, hash-pinned, uid 10001, `HEALTHCHECK`), `versions.env` |
-| `scripts/` | `check-catalog.py` (schema drift, link hosts, docs), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `package-repository.{sh,ps1}` |
+| `scripts/` | `check-catalog.py` (schema drift, link hosts, the criteria catalog page), `check-docs-governance.py` (where Markdown may live, and its relative links), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `package-repository.{sh,ps1}` |
 
 ## Releases and artifacts
 
 A `v*` tag builds the image, proves the edition boundary inside it, scans it (Trivy, HIGH/CRITICAL, fixed only), pushes
 `docker.io/hybridcloudworks/img-ca-lab-addon:v<version>` with provenance and SBOM, attests it, and prints the
 digest in the run summary. The website pins that digest in its lab-host `group_vars`; the digest is the only coupling.
-The push is skipped unless the owner has enabled the Docker OIDC connection (`docs/deployment/lab-host.md`); `v0.1.0` and
+The push is skipped unless the owner has enabled the Docker OIDC connection ([Lab-host deployment](https://docs.hybridcloudworks.com/addons/cloud-assessor/lab-host/)); `v0.1.0` and
 the release candidate `v0.1.1-rc.1` were pushed that way. What each version contains is in [`CHANGELOG.md`](CHANGELOG.md).
 Before anything is built, the release guard (`scripts/check_release_version.py`) refuses a tag that disagrees with the
 version in the code or a changelog that is not ready, and a manual run of the workflow (the dry run) runs the same checks;
-the steps are under "Releasing a version" in [`docs/operations/runbook.md`](docs/operations/runbook.md).
+the steps are under "Releasing a version" in the [operations runbook](https://docs.hybridcloudworks.com/addons/cloud-assessor/operations-runbook/).
 Release `0.1.1` is the first image that states its licence (`org.opencontainers.image.licenses=MIT`). It was published on
 2026-10-27 by the tag `v0.1.1`: digest `sha256:95082857e3b866743ffa5c827c7b897d085e945d80aa4b710f58926b03170456`,
 [release](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/releases/tag/v0.1.1), checks in `VALIDATION.md`.

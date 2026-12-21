@@ -12,6 +12,7 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run python scripts/check-catalog.py
+	uv run python scripts/check-docs-governance.py
 	uv run python scripts/check_release_version.py
 
 test:
@@ -26,8 +27,9 @@ image:
 e2e:
 	npx --yes playwright@1.63.0 test -c tests/e2e/playwright.config.ts
 
+# The criteria catalog page lives on the HCW documentation site; this writes it into the website clone beside this one.
 rules-doc:
-	uv run python scripts/check-catalog.py --doc > docs/rules/catalog.md
+	uv run python scripts/check-catalog.py --doc --out ../HCW-HybridCloudWorks/docs/addons/cloud-assessor/criteria-catalog.md
 
 package:
 	bash scripts/package-repository.sh

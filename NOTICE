@@ -5,7 +5,7 @@ License: MIT, decided by the owner and recorded as R-003 in HCW-CloudAssessor_Ap
 upstream product, HCW-CloudAssessor_App, uses the same license, and both repositories are public.
 
 Engine: cloud-assessor-core. It was seeded in this repository
-(docs/adr/ADR-0001-lab-edition-upload-only-and-python-engine-seed.md) and is now written in
+(decision record 0001, https://docs.hybridcloudworks.com/addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed/) and is now written in
 saulpatinojr/HCW-CloudAssessor_App. This edition installs that repository's release wheel as a dependency, pinned by URL
 in pyproject.toml and by sha256 in uv.lock. The engine is MIT-licensed, the same as this repository; no engine source is
 kept here.

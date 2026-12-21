@@ -4,6 +4,32 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The documentation moved to the HCW documentation site, https://docs.hybridcloudworks.com/addons/cloud-assessor/** (owner decisions of 2026-12-20, "the wiki does not
+  exist anymore and /docs should not [be] documentation", and of 2026-12-21, which moved the AddOns' own documentation).
+  This repository has no `docs/` folder any more. The user guide, the output bundle, the threat model, the website
+  routes, the lab-host deployment, the appliance pointer, the operations runbook, the generated criteria catalog and the
+  decision records 0001 to 0003 are pages of the site's "Cloud Assessor AddOn" section, written in the website
+  repository's `docs/addons/cloud-assessor/`; new decision records are written there (next number 0004). The copies of
+  the MigrateOrchestrator App's ADR-0008, ADR-0011 and ADR-0028 were identical to the records already on the site, so they
+  were not moved; the site's decision log links them, and keeps the note of 2026-10-31 that was at the top of the
+  ADR-0028 copy. What a check, a workflow or an agent reads stayed in the repository, outside `docs/`:
+  `docs/whats-new-upstream.md` is now `UPSTREAM.md` and `docs/website-integration/integration-guide.md` is now
+  `INTEGRATION.md` (both at the root; `guide-drift.yml` passes `guide-path: INTEGRATION.md` to the website's reusable
+  check, whose pinned commit supports it), `docs/api/openapi.yaml` is now `api/openapi.yaml`, and the README's screenshot
+  is in `.github/assets/`. Every reference was updated: `CLAUDE.md` (with a new "Documentation model" section), `AGENTS.md`,
+  `CONTRIBUTING.md`, `SECURITY.md`, `NOTICE`, `README.md`, the pull request template, the copilot instructions,
+  `dependabot.yml`, the workflows, the tests and `repository.manifest.json`.
+- **The criteria catalog page is generated here and published on the site.** `scripts/check-catalog.py --doc` now also
+  takes `--out FILE`; `make rules-doc` writes the page into the website clone beside this one
+  (`../HCW-HybridCloudWorks/docs/addons/cloud-assessor/criteria-catalog.md`). The `catalog-check` job no longer compares
+  a committed `docs/rules/catalog.md`: it checks that the page generates and that two generations are identical, and
+  `tests/unit/test_catalog_doc.py` does the same in the test job. `core-update.yml` no longer regenerates the page or
+  carries it from the bump job to the job that holds the App key: the artifact may now hold only `pyproject.toml` and
+  `uv.lock`, and one that carries anything else, the old catalog page included, is refused. The pull request template
+  says how to refresh the site page after a bump whose catalog changed.
+
 ### Security
 
 - **The image scan now uses a Trivy version chosen here, 0.76.1, instead of whatever the scan action ships with.**
@@ -90,8 +116,11 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Added
 
+- **`scripts/check-docs-governance.py`**, run by `tests/unit/test_docs_governance.py` in the test job and by `make lint`:
+  it refuses any file under `docs/`, any `wiki/` folder, Markdown outside the short allowed list in `CLAUDE.md`, and a
+  relative link in that Markdown to a file that does not exist.
 - **A picture of the tool in the README.** `README.md` now shows the pane after a run on the built-in fictional sample
-  (`docs/assets/cloud-assessment-sample-result.png`, listed in `repository.manifest.json`), with links to the two pages
+  (`.github/assets/cloud-assessment-sample-result.png`, listed in `repository.manifest.json`), with links to the two pages
   that describe what a run gives back. Every resource in the picture is named `hcw-sample-*`; nothing in it is real.
 - **A release guard, the same one the Cloud Crawler add-on has.** A `v*` tag publishes the image and cannot be taken
   back, so `publish-images.yml` now runs `scripts/check_release_version.py` before it builds anything. On a tag it
