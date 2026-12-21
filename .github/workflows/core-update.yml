@@ -16,16 +16,18 @@
 # download link answered with 401 on 2026-11-13. Its requires-dist list is a copy of the wheel's own, and
 # tests/security/test_engine_static_metadata.py compares it with the installed wheel, so a release that changes the
 # engine's dependencies makes the compatibility check below fail and the pull request carries needs-adaptation; someone
-# then copies the new list in by hand (docs/operations/runbook.md). Each bump also
-# regenerates docs/rules/catalog.md from the new catalog, so ci.yml's drift check passes when the catalog changed.
+# then copies the new list in by hand (the operations runbook on the documentation site,
+# https://docs.hybridcloudworks.com/addons/cloud-assessor/operations-runbook/). The criteria catalog page is not in
+# this repository since 2026-12-21 (it is on the documentation site); after a bump whose catalog changed, someone
+# refreshes that page with `make rules-doc` in a website pull request, as the pull request template says.
 # Both tags are refused unless they are v<major>.<minor>.<patch>. A pyproject.toml with no CORE_REF line fails the run.
 #
 # Two jobs, so the upstream code never shares a runner with the App's key. `bump` runs this repository's scripts and
-# the new engine's code (the bump, the compatibility check, the catalog page) with no secret and a read-only
+# the new engine's code (the bump, the compatibility check) with no secret and a read-only
 # GITHUB_TOKEN, and hands its result over as an artifact: the changed bump files, the list of deleted paths and the
 # outcome. `pull-request` starts on a fresh runner from a clean checkout, regenerates the bump with main's own
 # scripts/adopt_core_wheel.py and `uv lock --no-build` (no engine code), refuses an artifact that differs from that, takes
-# only docs/rules/catalog.md from it (as plain Markdown), and only then mints the App token.
+# no file from it, and only then mints the App token.
 # A step in the same job could reach later steps (through $GITHUB_ENV, or by rewriting a downloaded action), which is
 # why the split matters. The outcome is untrusted: it picks the label, the title, the body text and the
 # not-compatible warning, and nothing else.
@@ -80,7 +82,7 @@ permissions: {}
 env:
   UPSTREAM: saulpatinojr/HCW-CloudAssessor_App
 jobs:
-  # Job 1 of 2. Runs this repository's scripts and the new engine's code (tests, check-catalog --doc), so it gets no
+  # Job 1 of 2. Runs this repository's scripts and the new engine's code (tests, check-catalog), so it gets no
   # secret at all: GITHUB_TOKEN is read-only and reaches only the refs step, which runs no project code. What it
   # produces leaves as an artifact: the bump's files, the list of deleted paths and the compatibility outcome.
   bump:
@@ -143,14 +145,6 @@ jobs:
           python scripts/adopt_core_wheel.py --bump --from "$CURRENT" --tag "$LATEST"
           uv lock --no-build --upgrade-package cloud-assessor-core
           grep -q "CORE_REF ${LATEST}" pyproject.toml
-          # The rules page is generated from the catalog the engine ships; CI fails when it drifts. A catalog the script
-          # cannot read is left for the compatibility check to report (the pull request is then "needs adaptation").
-          uv sync --frozen --all-packages
-          if uv run python scripts/check-catalog.py --doc > "${RUNNER_TEMP}/catalog.md"; then
-            mv "${RUNNER_TEMP}/catalog.md" docs/rules/catalog.md
-          else
-            echo "::warning::docs/rules/catalog.md could not be regenerated from ${LATEST}'s catalog"
-          fi
           git --no-pager diff --stat HEAD
       # The browser suite in the compatibility check runs on Node.js 26, the program's floor, not on the runner's own
       # older Node.js (saulpatinojr/HCW-HybridCloudWorks#1707). No cache (files kept from earlier runs), so nothing
@@ -177,7 +171,7 @@ jobs:
           npm install --no-save --no-audit --no-fund "@playwright/test@1.63.0"
           npx playwright install --with-deps chromium
           CI=1 npx playwright test -c tests/e2e/playwright.config.ts
-      # Only the three bump paths travel, and only when they changed; every deletion is listed (job 2 regenerates none,
+      # Only the two bump paths travel, and only when they changed; every deletion is listed (job 2 regenerates none,
       # so it refuses any). The outcome is the compatibility step's result, written as one word.
       - if: steps.refs.outputs.changed == 'true'
         name: Collect the bump for the pull-request job
@@ -186,7 +180,7 @@ jobs:
           set -euo pipefail
           dir="${RUNNER_TEMP}/bump"
           rm -rf "$dir"; mkdir -p "$dir/files"
-          for path in pyproject.toml uv.lock docs/rules/catalog.md; do
+          for path in pyproject.toml uv.lock; do
             if ! git diff --quiet HEAD -- "$path"; then
               mkdir -p "$dir/files/$(dirname "$path")"; cp -- "$path" "$dir/files/$path"
             fi
@@ -205,9 +199,9 @@ jobs:
   # Job 2 of 2. A fresh runner with a clean checkout of the same commit. It runs none of the new engine's code and
   # none of this repository's code except scripts/adopt_core_wheel.py (from this checkout, i.e. main) and `uv lock`.
   # It does not trust the artifact: it regenerates the bump itself and refuses the artifact unless its pyproject.toml,
-  # uv.lock and deletions (none) are byte-identical to what it produced. The one file it takes
-  # from the artifact is docs/rules/catalog.md (generating it needs the engine), and only as plain Markdown; the bump
-  # pull request's own CI (`catalog-check`, no secrets) proves it matches the engine. The outcome only picks the label,
+  # uv.lock and deletions (none) are byte-identical to what it produced. It takes no file from the artifact (until
+  # 2026-12-21 it took a regenerated docs/rules/catalog.md; that page now lives on the documentation site and is
+  # refreshed by hand after the merge). The outcome only picks the label,
   # the title, the body text and the not-compatible warning. Auto-merge does not read the outcome: it needs the
   # repository variable CORE_AUTOMERGE and this
   # job's own check, and the merge waits for the required checks on the pull request.
@@ -262,7 +256,7 @@ jobs:
           while IFS= read -r entry; do
             case "$entry" in files|deleted.txt|outcome.txt) ;; *) refuse "unexpected entry in the artifact: ${entry}" ;; esac
           done < <(ls -A "$dir")
-          allowed='^(pyproject\.toml|uv\.lock|docs/rules/catalog\.md)$'
+          allowed='^(pyproject\.toml|uv\.lock)$'
           while IFS= read -r rel; do
             [[ "$rel" =~ $allowed ]] || refuse "the artifact carries a file outside the bump's paths: ${rel}"
           done < <(cd "$dir/files" && find . -type f | sed 's|^\./||')
@@ -283,16 +277,6 @@ jobs:
           done
           cmp -s <(git diff --cached --name-only --diff-filter=D HEAD | LC_ALL=C sort) <(LC_ALL=C sort "$dir/deleted.txt") \
             || refuse "the artifact's deletions differ from the ones regenerated here"
-          # docs/rules/catalog.md: plain Markdown only (UTF-8 text, no control characters, no HTML, at most 256 KiB).
-          cat="$dir/files/docs/rules/catalog.md"
-          if [ -e "$cat" ]; then
-            [ "$(stat -c %s "$cat")" -le 262144 ] || refuse "catalog.md is larger than 256 KiB"
-            iconv -f UTF-8 -t UTF-8 "$cat" > /dev/null 2>&1 || refuse "catalog.md is not UTF-8 text"
-            ! tr -d '\t\n' < "$cat" | LC_ALL=C grep -q '[[:cntrl:]]' || refuse "catalog.md holds control characters"
-            ! grep -qE '<[A-Za-z!/?]' "$cat" || refuse "catalog.md holds HTML"
-            [ "$(head -n 1 "$cat")" = "# Criteria catalog" ] || refuse "catalog.md does not start with its heading"
-            cp -- "$cat" docs/rules/catalog.md
-          fi
           while IFS= read -r path; do
             [[ "$path" =~ $allowed ]] || refuse "unexpected change: ${path}"
           done < <(git diff --cached --name-only; git diff --name-only; git ls-files --others --exclude-standard)
@@ -340,12 +324,11 @@ jobs:
           add-paths: |
             pyproject.toml
             uv.lock
-            docs/rules/catalog.md
           body: |
             Upstream `saulpatinojr/HCW-CloudAssessor_App` released **${{ needs.bump.outputs.latest }}** (this edition pinned `${{ needs.bump.outputs.current }}`).
 
             Compatibility check in this workflow run (lint, unit, contract, security, catalog, Playwright e2e): **${{ steps.apply.outputs.outcome }}**.
-            `uv.lock` now carries the new wheel's sha256, and `docs/rules/catalog.md` is regenerated from the new catalog on every bump.
+            `uv.lock` now carries the new wheel's sha256. The criteria catalog page is on the documentation site, not in this pull request: if the catalog changed, refresh it after the merge with `make rules-doc` (a clone of this repository with the website repository cloned beside it) in a website pull request.
             The compatibility check ran in the run's `bump` job, which holds no secret; this pull request was opened by its `pull-request` job after checking that only the bump's paths changed.
             Logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

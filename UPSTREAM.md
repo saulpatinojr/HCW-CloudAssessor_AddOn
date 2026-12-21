@@ -5,7 +5,8 @@
 this file before you change behaviour here, so you know what upstream already did and what is still waiting to be adopted,
 and add an entry (newest first) whenever you adopt an upstream change or find that one reaches this repository.
 
-Last entry added: 2026-11-14 (the newest entry below). The "Current upstream state" table was last re-read on
+Last entry added: 2026-12-21 (the newest entry below). Until 2026-12-21 this file was `docs/whats-new-upstream.md`;
+it moved to the root when the documentation moved to the HCW documentation site. The "Current upstream state" table was last re-read on
 2026-11-04, from a clone of the App's `main` at `e1fc194` and this repository's `main` at `8aff24e`; the rows that
 changed since 2026-10-31 were re-read on that date; the section "Adopting `v0.2.1`" below
 describes the mechanism as it was before the first adoption and is kept as history. Where something was not checked,
@@ -121,6 +122,18 @@ above and this section should then name the bump pull request and its merge comm
 both fictional samples are identical between the seed and `0.2.1` (compared on 2026-10-31, `VALIDATION.md`).
 
 ## Entries, newest first
+
+### 2026-12-21: this file moves to the root as `UPSTREAM.md`, and the App's `CLAUDE.md` names it there (owner decisions 2026-12-20 and 2026-12-21)
+
+- The owner decided on 2026-12-20 that the repositories keep no documentation folder ("the wiki does not exist anymore
+  and /docs should not [be] documentation"), and on 2026-12-21 approved moving the AddOns' own documentation to the HCW
+  documentation site, https://docs.hybridcloudworks.com/addons/cloud-assessor/. This file is a working log that agents
+  read and add to, so it stays in the repository, at the root, as `UPSTREAM.md`. The App's `CLAUDE.md` named the old
+  path; it names `UPSTREAM.md` in a pull request opened alongside this one in `HCW-CloudAssessor_App`.
+- **Reaches this repository: yes, as a path change only.** No engine, catalog or release change. The criteria catalog
+  page is no longer kept here: `core-update.yml` no longer regenerates a `docs/rules/catalog.md`, and the page on the
+  documentation site is refreshed by hand after a bump (the command is in the pull request template).
+- **What to run:** nothing.
 
 ### 2026-11-24: App releases gain a provenance file (CloudAssessor_App [#115](https://github.com/saulpatinojr/HCW-CloudAssessor_App/pull/115), merged 2026-11-24)
 

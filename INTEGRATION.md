@@ -4,6 +4,11 @@ How `hybridcloudworks.com` shows the Cloud Assessment lab edition, per the HCW A
 repository `docs/standards/addon-integration-standard.md`, ADR 0035). The site frames this AddOn in a sandboxed pane on
 one page; nothing from this repository is installed into the site bundle.
 
+This guide stays in the repository, at the root, because a check reads it: the weekly `guide-drift.yml` workflow compares
+the catalogue row below with the website's (`guide-path: INTEGRATION.md`). Until 2026-12-21 it was
+`docs/website-integration/integration-guide.md`. The one site route, and the rest of this AddOn's documentation, are on
+the HCW documentation site: https://docs.hybridcloudworks.com/addons/cloud-assessor/website-integration/.
+
 ## Identity
 
 | Item | Value |
