@@ -4,6 +4,16 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+### Security
+
+- **`starlette` moves from 1.10.0 to 1.11.2** (reported by a third-party dependency scanner on 2026-12-21). 1.11.2
+  stops a route pattern with two parameters in one path segment from backtracking, a denial-of-service fix, and 1.11.1
+  anchors route patterns to the true end of the path. No route here uses two parameters in one segment, so no route
+  changes behaviour. `uv.lock` was regenerated with `uv lock --upgrade-package starlette` using the pinned uv 0.13.8.
+  The same scanner's low-severity "timing attack" note on `turnstile_required` in `config.py` was a false alarm (it
+  compared the secret with an empty string, which tells an attacker nothing); the line now reads
+  `bool(self.turnstile_secret)`, which means the same and no longer trips the scanner.
+
 ### Changed
 
 - **`INTEGRATION.md`'s copy of the website catalogue row now links the documentation site.** Its `docsUrl` was this repository's README; it is now https://docs.hybridcloudworks.com/addons/cloud-assessor/, matching the website's row after website pull request [2261](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2261). The Cloud Assessor summary in it also changes from "reliability, security, cost and operations criteria" to "FinOps, cost optimisation and Zero Trust criteria", what this edition's catalogue actually holds. No behaviour changes.
