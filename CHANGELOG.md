@@ -6,6 +6,14 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **`README.md` is rewritten as a visual front page, with a banner at `.github/assets/banner.svg`** (the Cloud Assessor
+  green with a "Lab edition" pill; the screenshot in `.github/assets/` is reused). It now says why a lab edition exists
+  and how it differs from the full App, what it runs (the App's released engine wheel, pinned on the `# CORE_REF`
+  line), the limits as a number board (5 MB, 5,000 rows, 120 minutes, 200 stored, 10 uploads per 10 minutes, 2 at
+  once), the edition boundary, a flow diagram, how the website frames the pane, the local run, and the documentation
+  site pages. The integration table, the repository map and the release history are kept in collapsed sections. No
+  behaviour changed.
+
 - **The documentation moved to the HCW documentation site, https://docs.hybridcloudworks.com/addons/cloud-assessor/** (owner decisions of 2026-12-20, "the wiki does not
   exist anymore and /docs should not [be] documentation", and of 2026-12-21, which moved the AddOns' own documentation).
   This repository has no `docs/` folder any more. The user guide, the output bundle, the threat model, the website
