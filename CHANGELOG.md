@@ -120,7 +120,7 @@ All notable changes to this repository are recorded here. The format follows Kee
   it refuses any file under `docs/`, any `wiki/` folder, Markdown outside the short allowed list in `CLAUDE.md`, and a
   relative link in that Markdown to a file that does not exist.
 - **A picture of the tool in the README.** `README.md` now shows the pane after a run on the built-in fictional sample
-  (`docs/assets/cloud-assessment-sample-result.png`, listed in `repository.manifest.json`), with links to the two pages
+  (`.github/assets/cloud-assessment-sample-result.png`, listed in `repository.manifest.json`), with links to the two pages
   that describe what a run gives back. Every resource in the picture is named `hcw-sample-*`; nothing in it is real.
 - **A release guard, the same one the Cloud Crawler add-on has.** A `v*` tag publishes the image and cannot be taken
   back, so `publish-images.yml` now runs `scripts/check_release_version.py` before it builds anything. On a tag it
