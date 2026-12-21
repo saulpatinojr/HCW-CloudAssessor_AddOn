@@ -12,6 +12,10 @@
   <img alt="lab edition, not production" src="https://img.shields.io/badge/lab%20edition-not%20production-F59E0B">
 </p>
 
+The full Cloud Assessor reads a client's Azure scope under a managed identity, which is right for an engagement and too
+much to ask of someone who only wants to see what it finds. I built this lab edition so an architect can drop in a
+Resource Graph export and read a scored result a minute later, with nothing to install and nothing that can reach Azure.
+
 **Cloud Assessor, lab edition.** Upload an Azure Resource Graph export and get a scorecard per framework and pillar, a
 findings table with the evidence, and a report bundle, scored against 25 paraphrased FinOps, Well-Architected cost and
 Zero Trust criteria. There is no account, nothing to install in Azure, and **no cloud connectivity by design**: the
