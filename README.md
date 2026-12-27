@@ -188,7 +188,7 @@ panel in the pane and `report.md`.
 | Path | What |
 |---|---|
 | `src/cloud_assessment_lab` | The lab application: `config.py` (`CA_*`), `edition.py` (import-time guard), `store.py`, `security/` (verification, headers, CORS, limits, rate limit, content-free logging), `routes/`, `app.py`, `__main__.py` |
-| `web/` | The pane: `index.html`, `app.js`, `styles.css`, `theme.css` (HCW tokens copied with provenance) |
+| `web/` | The pane: `index.html`, `app.js`, `styles.css`, `theme.css` and `places.js` (the design files every HCW app shares), the logo and the font |
 | `samples/` | 40 fictional rows (subscription `00000000-0000-0000-0000-000000000001`, `hcw-sample-*`, `eastus2`) in three export shapes; results pinned in a test |
 | `tests/` | `unit`, `contract` (OpenAPI two-way), `security` (edition boundary, no secrets, content-free logs), `end_to_end` (manifest), `e2e` (Playwright, with a host page that applies the site's sandbox) |
 | `UPSTREAM.md` | The working log of what the App released and what reaches this edition; read it before changing behaviour |

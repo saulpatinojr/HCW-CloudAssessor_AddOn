@@ -16,6 +16,12 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ### Changed
 
+- **The pane has the new HCW app look.** CloudAssessor's own color (purple), the Raincloud logo, the Figtree font and a
+  row of places that stays in view: Upload, then Scorecard, Findings, Unknown and Report once there is a result.
+  `web/theme.css`, `web/styles.css` and `web/places.js` are the shared design files that every HCW app holds, so they are
+  the same in the App. Each severity in the findings has a shape of its own before the word. What the pane does, its
+  words, its addresses and what it says to the website are unchanged.
+
 - **`INTEGRATION.md`'s copy of the website catalogue row now links the documentation site.** Its `docsUrl` was this repository's README; it is now https://docs.hybridcloudworks.com/addons/cloud-assessor/, matching the website's row after website pull request [2261](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2261). The Cloud Assessor summary in it also changes from "reliability, security, cost and operations criteria" to "FinOps, cost optimisation and Zero Trust criteria", what this edition's catalogue actually holds. No behaviour changes.
 
 - **`README.md` is rewritten as a visual front page, with a banner at `.github/assets/banner.svg`** (the Cloud Assessor
