@@ -4,6 +4,14 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+The pane gets the look that the Hybrid Cloud Works website and every HCW app now share: the Raincloud logo, CloudAssessor's own
+purple and the Figtree font. The start screen no longer overlaps itself. The engine moves from `cloud-assessor-core` 0.3.2 to
+0.5.0, whose changes are to the App's own wording and to deployment, so the same upload gets the same scores and findings here.
+The image is published by the tag `v0.2.0`, which is the owner's call and is not made by the pull request that prepares this
+version.
+
 ### Security
 
 - **`starlette` moves from 1.10.0 to 1.11.2** (reported by a third-party dependency scanner on 2026-12-21). 1.11.2

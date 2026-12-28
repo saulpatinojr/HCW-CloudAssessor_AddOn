@@ -233,6 +233,9 @@ Release `0.1.6` is another rebuild with no change to the lab application: the im
 `python:3.15.3-slim-trixie` to clear CVE-2026-136270 and CVE-2026-84243 in glibc, which Docker Scout found in `v0.1.5`
 ([website run 49742442018](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/49742442018)). It is
 published by the tag `v0.1.6`, which is the owner's call and is not made by the pull request that prepares it.
+Release `0.2.0` gives the pane the look that the website and every HCW app share, fixes the start screen that overlapped
+itself, and moves the engine to `cloud-assessor-core` 0.5.0 with no change to any result. It is published by the tag
+`v0.2.0`, which is the owner's call and is not made by the pull request that prepares it.
 
 </details>
 
