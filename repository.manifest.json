@@ -1,6 +1,6 @@
 {
   "name": "hcw-cloudassessor-addon",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "archive": "hcw-cloudassessor-addon.zip",
   "archiveLayout": "repository files at archive root (no nested parent directory)",
   "requiredFiles": [
