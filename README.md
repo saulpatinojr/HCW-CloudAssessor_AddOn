@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="Cloud Assessor lab edition banner: the product name with a 'Lab edition' pill, the lines 'Upload a Resource Graph export, get a scored assessment' and 'No cloud connectivity by design. Expires after two hours', the Hybrid Cloud Works wordmark, and a small network of resources linked to a three-bar scorecard, on a dark grid." width="100%">
+  <img src=".github/assets/banner.svg" alt="Cloud Assessor lab edition banner in the app's own purple: the Hybrid Cloud Works logo and name, a 'Lab edition' pill, the product name and the words 'Upload a Resource Graph export, get a scored assessment. No cloud connectivity by design. Expires after two hours', beside three resources, each linked to a score bar. It has a light and a dark version." width="100%">
 </p>
 
 <p align="center">
