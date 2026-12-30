@@ -108,7 +108,7 @@ into the site's bundle. The pane is served from `https://cloud-assessment.lab.hy
 status proxy reads `/api/health` (a flat object with `id` and `version` at the top level) before it mounts the frame.
 The pane reports its state to the site by posting `{type: 'hcw-addon', id: 'cloud-assessment', state}`, where `state`
 is `loading`, `ready`, `working` or `unavailable`, and it posts only to the origins listed in `/api/health.siteOrigins`.
-The image is `docker.io/hybridcloudworks/img-ca-lab-addon`, published on `v*` tags and pinned by digest in the website's
+The image is `docker.io/hybridcloudworks/img-ca-lab-addon`, published on `vX.Y.Z` tags and pinned by digest in the website's
 lab-host configuration; the digest is the only coupling.
 
 <details>
@@ -195,14 +195,14 @@ panel in the pane and `report.md`.
 | `INTEGRATION.md` | The website integration guide (`guide-drift.yml` reads its catalogue row) |
 | `api/` | The API contract (`openapi.yaml`, checked two-way by `tests/contract`); the README's screenshot is in `.github/assets/` |
 | [`infrastructure/`](infrastructure/README.md) | Dockerfile (two stages, hash-pinned, uid 10001, `HEALTHCHECK`), `versions.env` |
-| `scripts/` | `check-catalog.py` (schema drift, link hosts, the criteria catalog page), `check-docs-governance.py` (where Markdown may live, and its relative links), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `package-repository.{sh,ps1}` |
+| `scripts/` | `check-catalog.py` (schema drift, link hosts, the criteria catalog page), `check-docs-governance.py` (where Markdown may live, and its relative links), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `refuse-published-tag.sh` (asks Docker Hub whether a version's image tag already exists, so a published version is never built and pushed a second time; run by `publish-images.yml`), `package-repository.{sh,ps1}` |
 
 </details>
 
 <details>
 <summary><strong>Releases and artifacts</strong></summary>
 
-A `v*` tag builds the image, proves the edition boundary inside it, scans it (Trivy, HIGH/CRITICAL, fixed only), pushes
+A `vX.Y.Z` tag builds the image, proves the edition boundary inside it, scans it (Trivy, HIGH/CRITICAL, fixed only), pushes
 `docker.io/hybridcloudworks/img-ca-lab-addon:v<version>` with provenance and SBOM, attests it, and prints the
 digest in the run summary. The website pins that digest in its lab-host `group_vars`; the digest is the only coupling.
 The push is skipped unless the owner has enabled the Docker OIDC connection ([Lab-host deployment](https://docs.hybridcloudworks.com/addons/cloud-assessor/lab-host/)); `v0.1.0` and
@@ -236,6 +236,36 @@ published by the tag `v0.1.6`, which is the owner's call and is not made by the 
 Release `0.2.0` gives the pane the look that the website and every HCW app share, fixes the start screen that overlapped
 itself, and moves the engine to `cloud-assessor-core` 0.5.0 with no change to any result. It is published by the tag
 `v0.2.0`, which is the owner's call and is not made by the pull request that prepares it.
+
+**If a release stops half-way, or someone presses Re-run jobs.** A published version never changes: the website's lab
+host uses the image by its digest (the fingerprint of the image), and every build applies Debian's security updates,
+so a second build of the same commit is a different image. So before it builds anything, `publish-images.yml` asks
+Docker Hub whether the image tag `vX.Y.Z` already exists, in a step named "This version is not already published"
+(`scripts/refuse-published-tag.sh`). The image is pushed without a tag first and gets its `vX.Y.Z` tag last, after the
+attestation (the signed record of where the image was built), so a run that stops earlier leaves no version tag.
+
+If the answer is yes, the step is red and says "this version is already published; nothing was changed". If it cannot
+get an answer (Docker Hub did not reply, or replied with an error), the step is also red and says "could not tell": it
+never guesses. A run started by hand (**Run workflow**) is only allowed on `main`, and it never pushes. Only a tag of
+the form `vX.Y.Z` starts the workflow.
+
+The check protects versions released from the commit that added it onward. A re-run uses the workflow as it was when
+the run first started, so the older release runs do not have it: do not press **Re-run jobs** on
+[v0.1.5](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/47458541559) (until 4 January 2027),
+[v0.1.6](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/49744784500) (until 15 January 2027),
+[v0.2.0](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/52446416047) (until 28 January 2027).
+GitHub allows a re-run for [30 days after a run started](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs),
+so each button goes away by itself on the date shown.
+
+| What happened | What a re-run does | What to do |
+|---------------|--------------------|------------|
+| The release finished, and someone pressed **Re-run jobs** | It stops at "This version is not already published". Nothing is rebuilt or moved. | Nothing. If a change is needed, release the next version. |
+| The step says "could not tell" | Nothing was built or published. | Press **Re-run failed jobs**. An answer of "HTTP 429" (too many requests) often means the tag exists, so look at [`hybridcloudworks/img-ca-lab-addon` on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-ca-lab-addon/tags) first. |
+| The run failed before the `vX.Y.Z` image tag was given (the build, a check, the scan, the push or the attestation) | It builds a new image and finishes. | If the cause was outside the repository (an outage), press **Re-run failed jobs**. If the cause is in the code or the workflow, a re-run cannot pick up a fix, because it runs the tagged commit: release the next patch version. Docker Hub may keep the first image as a digest that no tag points at; nothing uses it. |
+| The run failed after the `vX.Y.Z` image tag was given | It stops: the version is published. | Nothing: the image is out and attested. Only the extra commit tag or the run's summary can be missing; the digest is on the [Tags page on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-ca-lab-addon/tags). |
+
+"Release the next patch version" means the usual release steps with the last number of `X.Y.Z` raised by one. A tag is
+never deleted or moved to get a second try.
 
 </details>
 
