@@ -11,9 +11,18 @@ permissions:
 env:
   UV_VERSION: "0.13.8"
   PYTHON_VERSION: "3.15"
+# Concurrency (GitHub's rule for runs that share a group name: one at a time). A newer push to a pull
+# request cancels the run on its older commit, which nobody needs any more. A push to `main` is never
+# cancelled: its group is named after the commit, so every merged commit keeps a run of its own. The
+# commit is in the name, and not only `cancel-in-progress: false`, because GitHub also drops a run that
+# is still waiting in a group when a newer one joins it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,6 +137,7 @@ jobs:
 
   image:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -184,6 +194,7 @@ jobs:
           echo "no sqlite3 program, no dpkg-source and no yi_US/CP1255/CP1258 locale in the image"
   test:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,6 +220,7 @@ jobs:
         with: { name: coverage, path: coverage.xml, if-no-files-found: error }
   catalog-check:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -229,6 +241,7 @@ jobs:
           diff -u "${RUNNER_TEMP}/catalog-1.md" "${RUNNER_TEMP}/catalog-2.md"
   e2e:
     runs-on: ubuntu-26.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -250,6 +263,7 @@ jobs:
         with: { name: playwright-traces, path: test-results, if-no-files-found: ignore }
   package:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     needs: [lint, test, catalog-check]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
