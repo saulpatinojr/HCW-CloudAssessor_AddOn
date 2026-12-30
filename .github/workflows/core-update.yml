@@ -90,7 +90,7 @@ jobs:
   # produces leaves as an artifact: the bump's files, the list of deleted paths and the compatibility outcome.
   bump:
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 45
     permissions:
       contents: read
     outputs:
