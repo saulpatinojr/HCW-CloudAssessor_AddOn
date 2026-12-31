@@ -365,7 +365,7 @@ def owner_token():
     with running() as client:
         path, owner, body = created(client)
         assert client.get(path, headers=owner).status_code == 200
-        unknown = f"{UPLOAD_PATH}/00000000-0000-4000-8000-000000000000"
+        unknown = f"{UPLOAD_PATH}/00000000-0000-0000-0000-000000000001"
         refused = [
             client.get(path),
             client.get(path, headers={"x-owner-token": "wrong"}),

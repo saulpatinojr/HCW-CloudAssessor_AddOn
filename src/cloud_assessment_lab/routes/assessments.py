@@ -99,8 +99,6 @@ def _evaluate(state, body: bytes, content_type: str) -> tuple[str, int, list[str
             "The export could not be read.",
             {"reason": str(exc), "warnings": exc.warnings[:50]},
         ) from None
-    except RecursionError:  # brackets nested too deep to read
-        raise ApiError(400, "invalid_json", "The body is not valid JSON.") from None
     assessment = assess(
         resources,
         state.catalog,
@@ -168,7 +166,10 @@ async def create_assessment(request: Request) -> Response:
     # request that is cancelled half-way must not let a third assessment start beside the two still running.
     job.add_done_callback(partial(_finished, state))
     await asyncio.wait({job})  # does not cancel the job when this request is cancelled
-    fmt, resource_count, warnings, assessment, files = job.result()
+    try:
+        fmt, resource_count, warnings, assessment, files = job.result()
+    except RecursionError:  # brackets nested too deep to read
+        raise ApiError(400, "invalid_json", "The body is not valid JSON.") from None
 
     stored = state.store.put(assessment, files)
     log_event(
