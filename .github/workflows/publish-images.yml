@@ -127,7 +127,7 @@ jobs:
       # The Trivy version is pinned here, not left to the action's default (v0.36.0 of the action installs Trivy
       # v0.70.0). The action passes `version` to aquasecurity/setup-trivy, which downloads that release's tarball and
       # checks it against the release's sha256 checksums file. 0.72.0 or later is required: it fixes the plugin
-      # path-traversal flaw GHSA-69fq-xp46-6x23. v0.76.1 is the version HCW-CloudCrawler_App's scripts/scan-image.sh
+      # path-traversal flaw GHSA-8rc5-4fr6-64pw. v0.76.1 is the version HCW-CloudCrawler_App's scripts/scan-image.sh
       # scans with. The register pass below sets skip-setup-trivy and runs this same binary.
       # tests/security/test_image_accepted_risk.py fails if the pin goes or drops below 0.72.0.
       - name: Scan before publishing (HIGH/CRITICAL, fixed only)

@@ -12,7 +12,7 @@ The image scan in publish-images.yml runs Trivy twice on the image it is about t
 `.trivyignore.yaml` must give every entry an id, a reason a stranger can check, an owner and an expiry date at most 180
 days ahead, and must not hold an entry past its expiry: a stale decision turns this test red on every pull request
 until someone re-reads the entry. The gate also pins the Trivy release the action installs, at 0.72.0 or later
-(GHSA-69fq-xp46-6x23), and the register pass runs that same binary. The format follows the register
+(GHSA-8rc5-4fr6-64pw), and the register pass runs that same binary. The format follows the register
 HCW-CloudCrawler_App keeps for its own image. These are static checks of the files, plus the summary step's own shell
 run against made-up reports; how Trivy and GitHub behave is recorded in VALIDATION.md."""
 
@@ -41,7 +41,7 @@ OWNER_NAME = "saulpatinojr"
 VULN_ID = re.compile(r"^(CVE-\d{4}-\d{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}|DSA-\d+-\d+|DLA-\d+-\d+)$")
 TRIVY_ACTION = re.compile(r"(?m)^\s*uses:\s*aquasecurity/trivy-action@([0-9a-f]{40})\s+# v\S+\s*$")
 # The gate pins the Trivy release the action installs (the action's `version` input; v0.36.0 of the action would install
-# Trivy v0.70.0). 0.72.0 is the first release with the fix for the plugin path-traversal flaw GHSA-69fq-xp46-6x23.
+# Trivy v0.70.0). 0.72.0 is the first release with the fix for the plugin path-traversal flaw GHSA-8rc5-4fr6-64pw.
 TRIVY_FLOOR = (0, 72, 0)
 VERSION_INPUT = re.compile(r"(?<![\w-])version:\s*([^,}\s]+)")
 EXACT_RELEASE = re.compile(r"""["']?v(\d+)\.(\d+)\.(\d+)["']?""")
@@ -300,7 +300,7 @@ def workflow_problems(text: str) -> list[str]:
         if not release:
             found.append(f"the gate's Trivy version must be one exact release (vX.Y.Z), not {versions[0]!r}")
         elif tuple(int(part) for part in release.groups()) < TRIVY_FLOOR:
-            found.append(f"the gate's Trivy {versions[0]} is older than 0.72.0 (GHSA-69fq-xp46-6x23)")
+            found.append(f"the gate's Trivy {versions[0]} is older than 0.72.0 (GHSA-8rc5-4fr6-64pw)")
     if not gate_index < register_index < summary_index:
         found.append("the register pass and its summary must come after the gate, in that order")
     if not TRIVY_ACTION.search(register):
