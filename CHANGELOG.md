@@ -4,6 +4,12 @@ All notable changes to this repository are recorded here. The format follows Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+Fixes to how the lab handles its visitors' requests, and to how this repository builds and releases. The engine moves from
+`cloud-assessor-core` 0.5.0 to 0.6.0, which changes only its version number, so the same upload gets the same scores and
+findings. Publishing the image is the tag `v0.2.1`, which is not part of the pull request that prepares this version.
+
 ### Security
 
 - **A new engine release is taken only when GitHub's signed record says the App built it.** `core-update.yml` pins
