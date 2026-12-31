@@ -154,7 +154,10 @@ def test_the_job_that_holds_the_key_runs_no_engine_code_and_only_mains_bump_scri
             assert "--no-build" in line, line
     assert set(re.findall(r"\bpython3?\s+(\S+)", scripts)) == {"scripts/adopt_core_wheel.py", "-m"}
     assert re.findall(r"\bpython3?\s+-m\s+(\S+\s+\S+\s+\S+)", scripts) == ["pip install --require-hashes"]
-    assert set(re.findall(r"scripts/\S+", scripts)) == {"scripts/adopt_core_wheel.py"}
+    assert set(re.findall(r"scripts/\S+", scripts)) == {
+        "scripts/adopt_core_wheel.py",
+        "scripts/verify-engine-provenance.sh",
+    }
     for word in (r"\bpytest\b", r"\bnpx\s", r"\bnpm\s", r"\bmake\s", r"\bpip\s+install\s+(?!--require-hashes)"):
         assert not re.search(word, scripts), f"the pull-request job must not run project or engine code ({word})"
     apply = _only_in(pr, "id: apply")

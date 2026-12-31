@@ -22,6 +22,12 @@
 # refreshes that page with `make rules-doc` in a website pull request, as the pull request template says.
 # Both tags are refused unless they are v<major>.<minor>.<patch>. A pyproject.toml with no CORE_REF line fails the run.
 #
+# Who built the release is checked too, not only that the file has not changed: scripts/verify-engine-provenance.sh
+# downloads the release's wheel and the signed provenance file beside it, and stops the run unless the signature says the
+# App's own publish-core.yml made it for this tag. Both jobs run it: `bump` before any of the new engine's code runs, and
+# `pull-request` again before it mints the App token. It needs no token and no extra permission, because the release is
+# public.
+#
 # Two jobs, so the upstream code never shares a runner with the App's key. `bump` runs this repository's scripts and
 # the new engine's code (the bump, the compatibility check) with no secret and a read-only
 # GITHUB_TOKEN, and hands its result over as an artifact: the changed bump files, the list of deleted paths and the
@@ -150,6 +156,10 @@ jobs:
           uv lock --no-build --upgrade-package cloud-assessor-core
           grep -q "CORE_REF ${LATEST}" pyproject.toml
           git --no-pager diff --stat HEAD
+      - if: steps.refs.outputs.changed == 'true'
+        name: Verify who built the release, before any of its code runs
+        env: { LATEST: "${{ steps.refs.outputs.latest }}" }
+        run: bash scripts/verify-engine-provenance.sh "$LATEST"
       # The browser suite in the compatibility check runs on Node.js 26, the program's floor, not on the runner's own
       # older Node.js (saulpatinojr/HCW-HybridCloudWorks#1707). No cache (files kept from earlier runs), so nothing
       # from another run reaches a job that hands its result to the job holding the key.
@@ -201,7 +211,8 @@ jobs:
           retention-days: 1
 
   # Job 2 of 2. A fresh runner with a clean checkout of the same commit. It runs none of the new engine's code and
-  # none of this repository's code except scripts/adopt_core_wheel.py (from this checkout, i.e. main) and `uv lock`.
+  # none of this repository's code except scripts/adopt_core_wheel.py and scripts/verify-engine-provenance.sh (from this
+  # checkout, i.e. main) and `uv lock`.
   # It does not trust the artifact: it regenerates the bump itself and refuses the artifact unless its pyproject.toml,
   # uv.lock and deletions (none) are byte-identical to what it produced. It takes no file from the artifact (until
   # 2026-12-21 it took a regenerated docs/rules/catalog.md; that page now lives on the documentation site and is
@@ -290,6 +301,10 @@ jobs:
           # Untrusted (job 1 ran upstream code): used for the label, the title, the body text and the not-compatible
           # warning only.
           echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
+      - if: needs.bump.outputs.changed == 'true' && !inputs.probe
+        name: Verify who built the release, before the pull request is opened
+        env: { LATEST: "${{ needs.bump.outputs.latest }}" }
+        run: bash scripts/verify-engine-provenance.sh "$LATEST"
       - id: app-token
         name: GitHub App token (this repository only; Contents and Pull requests write)
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
