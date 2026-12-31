@@ -10,6 +10,13 @@ All notable changes to this repository are recorded here. The format follows Kee
   accepted until 2027-01-23 in `.trivyignore.yaml`. SQLite comes with the base image and has no fixed Debian 13 package.
   The lab does not use it: no installed file of the application names it, and importing every module does not load it.
 
+### Fixed
+
+- **A security advisory was named by the wrong number.** The image scan needs Trivy 0.72.0 or later because older
+  versions have a flaw in how they install plugins. The notes, a workflow comment and a test message called it
+  GHSA-69fq-xp46-6x23, which is another event: the malicious Trivy releases of March 2026. The right number is
+  GHSA-8rc5-4fr6-64pw. The version used, 0.76.1, was right and has not changed.
+
 ## [0.2.1] - 2026-12-31
 
 Fixes to how the lab handles its visitors' requests, and to how this repository builds and releases. The engine moves from
@@ -168,7 +175,7 @@ version.
 - **The image scan now uses a Trivy version chosen here, 0.76.1, instead of whatever the scan action ships with.**
   Trivy is the scanner `publish-images.yml` runs on the image before a release. The scan action
   (`aquasecurity/trivy-action` v0.36.0) installs Trivy v0.70.0 unless told otherwise, and Trivy releases before 0.72.0 have a
-  path-traversal flaw in their plugin handling (GHSA-69fq-xp46-6x23). The gate step now sets `version: v0.76.1`, the
+  path-traversal flaw in their plugin handling (GHSA-8rc5-4fr6-64pw). The gate step now sets `version: v0.76.1`, the
   same release `HCW-CloudCrawler_App` scans with; the action hands it to `aquasecurity/setup-trivy`, which downloads
   that release and checks it against the release's sha256 checksums. The register pass right after it skips setup and
   runs the same binary. `tests/security/test_image_accepted_risk.py` now fails when the pin is removed, is not one exact
