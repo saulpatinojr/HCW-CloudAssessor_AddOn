@@ -11,7 +11,7 @@
     "web/index.html", "web/app.js", "web/styles.css", "web/theme.css",
     "samples/sample-resource-graph.json", "samples/sample-resource-graph.csv", "samples/sample-all-resources-export.csv",
     "UPSTREAM.md", "INTEGRATION.md", "api/openapi.yaml", ".github/assets/cloud-assessment-sample-result.png",
-    "scripts/check-catalog.py", "scripts/check-docs-governance.py", "scripts/adopt_core_wheel.py", "scripts/package-repository.sh", "scripts/package-repository.ps1",
+    "scripts/check-catalog.py", "scripts/check-docs-governance.py", "scripts/adopt_core_wheel.py", "scripts/verify-engine-provenance.sh", "scripts/package-repository.sh", "scripts/package-repository.ps1",
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md", ".github/copilot-instructions.md",
     ".github/workflows/ci.yml", ".github/workflows/security.yml", ".github/workflows/publish-images.yml", ".github/workflows/core-update.yml", ".github/workflows/register-expiry.yml",
     "infrastructure/README.md", "infrastructure/docker/Dockerfile", "infrastructure/docker/versions.env",

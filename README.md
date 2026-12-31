@@ -52,7 +52,8 @@ real estate: every resource is named `hcw-sample-*` and the sample's one subscri
 The engine is not written here. It is the App's released wheel, `cloud-assessor-core`, pinned by URL on the
 `# CORE_REF` line of [`pyproject.toml`](pyproject.toml) (today `v0.3.2`) and by sha256 in [`uv.lock`](uv.lock).
 [`core-update.yml`](.github/workflows/core-update.yml) checks for a new release every six hours, tests it against this
-edition's suites and opens the adoption pull request. Engine and catalog changes go upstream first; what reached this
+edition's suites and opens the adoption pull request. Before that it checks GitHub's signed record that the App's own
+release workflow built the wheel, and stops if it did not. Engine and catalog changes go upstream first; what reached this
 edition, and what is still behind, is logged in [`UPSTREAM.md`](UPSTREAM.md).
 
 Scoring is the engine's: severity weights critical 4, high 3, medium 2, low 1, and **unknown lowers coverage, never
@@ -195,7 +196,7 @@ panel in the pane and `report.md`.
 | `INTEGRATION.md` | The website integration guide (`guide-drift.yml` reads its catalogue row) |
 | `api/` | The API contract (`openapi.yaml`, checked two-way by `tests/contract`); the README's screenshot is in `.github/assets/` |
 | [`infrastructure/`](infrastructure/README.md) | Dockerfile (two stages, hash-pinned, uid 10001, `HEALTHCHECK`), `versions.env` |
-| `scripts/` | `check-catalog.py` (schema drift, link hosts, the criteria catalog page), `check-docs-governance.py` (where Markdown may live, and its relative links), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `refuse-published-tag.sh` (asks Docker Hub whether a version's image tag already exists, so a published version is never built and pushed a second time; run by `publish-images.yml`), `package-repository.{sh,ps1}` |
+| `scripts/` | `check-catalog.py` (schema drift, link hosts, the criteria catalog page), `check-docs-governance.py` (where Markdown may live, and its relative links), `follow_website_base.py` (moves the base image pin; run by `base-update.yml`), `check_release_version.py` (the release guard: the four version places, the tag and the changelog agree; run by `publish-images.yml`, `ci.yml` and `make lint`), `refuse-published-tag.sh` (asks Docker Hub whether a version's image tag already exists, so a published version is never built and pushed a second time; run by `publish-images.yml`), `verify-engine-provenance.sh` (checks GitHub's signed record of who built a new engine release; run by `core-update.yml`), `package-repository.{sh,ps1}` |
 
 </details>
 
