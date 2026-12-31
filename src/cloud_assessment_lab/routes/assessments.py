@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
 from datetime import timedelta
+from functools import partial
 from typing import Any, Literal
 
 from cloud_assessor_core.assess import assess
@@ -16,7 +18,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from cloud_assessment_lab.errors import ApiError
-from cloud_assessment_lab.security.limits import client_address, read_body
+from cloud_assessment_lab.security.limits import READ_DEADLINE_SECONDS, client_address, read_body
 from cloud_assessment_lab.security.logging import log_event
 from cloud_assessment_lab.security.turnstile import verify
 
@@ -76,6 +78,47 @@ def _parse_upload(body: bytes, content_type: str, max_rows: int) -> tuple[str, A
     return "arg-json", parse_arg_document(document, max_rows=max_rows), None, None
 
 
+def _evaluate(state, body: bytes, content_type: str) -> tuple[str, int, list[str], Any, dict[str, bytes]]:
+    """Everything between the upload and its stored result. It keeps the processor busy, so it runs in a thread."""
+    try:
+        fmt, parsed, file_name, weights = _parse_upload(body, content_type, state.settings.max_rows)
+        resources, warnings = normalize(parsed, fmt)
+    except TooManyRows as exc:
+        log_event("assessment_rejected", code="too_many_rows", rows=exc.count)
+        raise ApiError(
+            422,
+            "too_many_rows",
+            "The export has more rows than the limit.",
+            {"rows": exc.count, "maxRows": exc.max_rows},
+        ) from None
+    except IngestionError as exc:
+        log_event("assessment_rejected", code="ingestion_failed", warnings=len(exc.warnings))
+        raise ApiError(
+            422,
+            "ingestion_failed",
+            "The export could not be read.",
+            {"reason": str(exc), "warnings": exc.warnings[:50]},
+        ) from None
+    assessment = assess(
+        resources,
+        state.catalog,
+        state.scoring,
+        source_format=fmt,
+        file_name=file_name,
+        ingestion_warnings=warnings,
+        weights=weights,
+    )
+    files = make_bundle(assessment, state.catalog)
+    files["bundle.zip"] = zip_bytes(files)
+    return fmt, len(resources), warnings, assessment, files
+
+
+def _finished(state, job: asyncio.Future) -> None:
+    state.bound.release()
+    if not job.cancelled():
+        job.exception()  # read it, so a request that gave up waiting leaves no "never retrieved" line in the log
+
+
 @router.post("/api/assessments", status_code=201)
 async def create_assessment(request: Request) -> Response:
     state = request.app.state
@@ -97,7 +140,9 @@ async def create_assessment(request: Request) -> Response:
         raise ApiError(415, "unsupported_media_type", "Send application/json or text/csv.")
 
     if settings.turnstile_required:
-        verdict = verify(
+        # A blocking call of up to 5 seconds: off the event loop, so other requests are answered meanwhile.
+        verdict = await asyncio.to_thread(
+            verify,
             settings.turnstile_secret or "",
             request.headers.get("x-turnstile-token"),
             client_address(request, settings.trust_proxy),
@@ -112,50 +157,25 @@ async def create_assessment(request: Request) -> Response:
             503, "turnstile_not_configured", "Uploads are not available until human verification is configured."
         )
 
-    body = await read_body(request, settings.max_upload_bytes)
-    try:
-        fmt, parsed, file_name, weights = _parse_upload(body, content_type, settings.max_rows)
-        resources, warnings = normalize(parsed, fmt)
-    except TooManyRows as exc:
-        log_event("assessment_rejected", code="too_many_rows", rows=exc.count)
-        raise ApiError(
-            422,
-            "too_many_rows",
-            "The export has more rows than the limit.",
-            {"rows": exc.count, "maxRows": exc.max_rows},
-        ) from None
-    except IngestionError as exc:
-        log_event("assessment_rejected", code="ingestion_failed", warnings=len(exc.warnings))
-        raise ApiError(
-            422,
-            "ingestion_failed",
-            "The export could not be read.",
-            {"reason": str(exc), "warnings": exc.warnings[:50]},
-        ) from None
-
+    body = await read_body(request, settings.max_upload_bytes, deadline_seconds=READ_DEADLINE_SECONDS)
     if not await state.bound.acquire():
         log_event("overloaded")
         raise ApiError(503, "overloaded", "The service is busy; try again shortly.", headers={"Retry-After": "2"})
+    job = asyncio.get_running_loop().run_in_executor(state.pool, partial(_evaluate, state, body, content_type))
+    # The place is given back when the thread has really finished, not when this request stops waiting for it: a
+    # request that is cancelled half-way must not let a third assessment start beside the two still running.
+    job.add_done_callback(partial(_finished, state))
+    await asyncio.wait({job})  # does not cancel the job when this request is cancelled
     try:
-        assessment = assess(
-            resources,
-            state.catalog,
-            state.scoring,
-            source_format=fmt,
-            file_name=file_name,
-            ingestion_warnings=warnings,
-            weights=weights,
-        )
-        files = make_bundle(assessment, state.catalog)
-        files["bundle.zip"] = zip_bytes(files)
-    finally:
-        state.bound.release()
+        fmt, resource_count, warnings, assessment, files = job.result()
+    except RecursionError:  # brackets nested too deep to read
+        raise ApiError(400, "invalid_json", "The body is not valid JSON.") from None
 
     stored = state.store.put(assessment, files)
     log_event(
         "assessment_created",
         format=fmt,
-        resources=len(resources),
+        resources=resource_count,
         findings=len(assessment.findings),
         warnings=len(warnings),
         durationMs=int((time.monotonic() - started) * 1000),

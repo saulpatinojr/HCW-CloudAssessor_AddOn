@@ -15,7 +15,7 @@
     ".github/CODEOWNERS", ".github/dependabot.yml", ".github/pull_request_template.md", ".github/copilot-instructions.md",
     ".github/workflows/ci.yml", ".github/workflows/security.yml", ".github/workflows/publish-images.yml", ".github/workflows/core-update.yml", ".github/workflows/register-expiry.yml",
     "infrastructure/README.md", "infrastructure/docker/Dockerfile", "infrastructure/docker/versions.env",
-    "tests/conftest.py", "tests/unit/test_api.py", "tests/contract/test_openapi_routes.py", "tests/security/test_edition_boundary.py",
+    "tests/conftest.py", "tests/unit/test_api.py", "tests/contract/test_openapi_routes.py", "tests/contract/test_addon_contract.py", "tests/contract/addon-contract.json", "tests/contract/addon-contract.sha256", "tests/security/test_edition_boundary.py",
     "tests/security/test_no_secrets.py", "tests/security/test_logging_content_free.py", "tests/security/test_register_expiry_workflow.py", "tests/end_to_end/test_repository_manifest.py", "tests/unit/test_docs_governance.py", "tests/unit/test_catalog_doc.py",
     "tests/e2e/lab.spec.ts", "tests/e2e/host-page.html", "tests/e2e/playwright.config.ts"
   ],
