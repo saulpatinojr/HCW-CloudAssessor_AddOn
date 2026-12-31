@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from cloud_assessor_core.catalog import load_catalog, load_scoring
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None, *, verifier=None, sweep: bool =
         finally:
             if task:
                 task.cancel()
+            app.state.pool.shutdown(wait=False, cancel_futures=True)
             logs.log_event("shutdown", stored=app.state.store.size)
 
     app = FastAPI(
@@ -67,6 +69,8 @@ def create_app(settings: Settings | None = None, *, verifier=None, sweep: bool =
     app.state.store = AssessmentStore(settings.ttl_minutes * 60, settings.max_items)
     app.state.limiter = TokenBucketLimiter(settings.rate_limit_posts, settings.rate_limit_window_minutes * 60)
     app.state.bound = ConcurrencyBound(settings.max_concurrent)
+    # The assessments get threads of their own, so a slow verification service cannot queue them behind itself.
+    app.state.pool = ThreadPoolExecutor(max_workers=settings.max_concurrent, thread_name_prefix="assess")
     app.state.verifier = verifier
 
     @app.exception_handler(ApiError)
@@ -86,11 +90,6 @@ def create_app(settings: Settings | None = None, *, verifier=None, sweep: bool =
             DEFAULT_MESSAGES.get(status, "The request failed."),
             headers=exc.headers,
         )
-
-    @app.exception_handler(Exception)
-    async def _unhandled(request: Request, exc: Exception):
-        logs.log_exception("unhandled_error", exc)
-        return _envelope(500, "internal_error", DEFAULT_MESSAGES[500])
 
     app.include_router(health.router)
     app.include_router(config.router)

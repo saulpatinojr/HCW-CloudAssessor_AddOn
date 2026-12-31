@@ -41,6 +41,8 @@ opens the bump pull request.
   there as `gh-claude-code-oauth-token`; it expires a year after the owner makes it.
 - `/api/health` is flat (`id`, `version` at the top level); the pane posts `{type:'hcw-addon', id, state}` with states
   `loading | ready | working | unavailable` to each origin in `siteOrigins` only.
+- `tests/contract/test_addon_contract.py` holds this add-on to the rules all four share. It and `addon-contract.json` are the
+  same files in the other add-ons: change them in every one, never here alone (the note at the top of the test says how).
 - ADRs: this edition's own are written on the documentation site, in `docs/addons/cloud-assessor/decisions/` of the
   website repository, from the template there (next number: 0004), and listed in that section's `decision-log.md`;
   upstream ones are linked there, never copied. Record limitations in `VALIDATION.md`. Keep `CHANGELOG.md` current.

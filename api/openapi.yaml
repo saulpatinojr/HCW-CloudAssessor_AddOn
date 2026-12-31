@@ -48,8 +48,8 @@ paths:
       summary: Create an assessment from a Resource Graph export
       description: |
         Order of checks: rate limit (429), media type (415), human verification (503 when not configured and not
-        explicitly allowed; 403 when the token is missing or refused), body size (413, reading stops at the limit),
-        JSON/shape (400), rows (422), concurrency (503 overloaded after 2 s). Header `x-turnstile-token` carries the
+        explicitly allowed; 403 when the token is missing or refused), body size (413, reading stops at the limit) and
+        time to arrive (408 after 30 s), concurrency (503 overloaded after 2 s), JSON/shape (400), rows (422). Header `x-turnstile-token` carries the
         verification token; siteverify must echo `action = cloud-assessment-upload`.
       parameters:
         - { name: x-turnstile-token, in: header, required: false, schema: { type: string, maxLength: 2048 } }
@@ -68,8 +68,9 @@ paths:
             schema: { type: string, description: Resource Graph Explorer CSV or the portal "All resources" CSV }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/CreateAssessmentResponse" } } } }
-        "400": { description: "invalid_json | invalid_request" }
+        "400": { description: "invalid_json | invalid_request | client_disconnected (the connection closed before the upload arrived)" }
         "403": { description: "turnstile_failed (details.codes)" }
+        "408": { description: "request_timeout (the upload took more than 30 seconds to arrive)" }
         "413": { description: too_large }
         "415": { description: unsupported_media_type }
         "422": { description: "ingestion_failed (details.reason, details.warnings: row numbers and column names only) | too_many_rows (details.rows, details.maxRows)" }
